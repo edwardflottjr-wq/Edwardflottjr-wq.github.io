@@ -134,6 +134,31 @@ body.red .ph img,body.red #viewImg{filter:brightness(.55)}
 #viewer a{color:var(--acc)}
 #viewer .va{display:flex;gap:8px;align-items:center}
 #viewer .va a{flex:1}
+/* ---------- solar system map ---------- */
+#sys{position:fixed;inset:0;z-index:4;background:var(--bg);display:none}
+body.sys #sys{display:block}
+body.sys #bot{z-index:5}
+body.sys #bar{display:none}
+#sysCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#sysHead{position:absolute;top:0;left:0;right:0;padding:calc(var(--st) + 8px) calc(var(--sr) + 10px) 0 calc(var(--sl) + 10px);display:flex;flex-direction:column;gap:6px;pointer-events:none}
+#sysHead>*{pointer-events:auto}
+.sysrow{display:flex;gap:8px;align-items:flex-start}
+#sysT{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 10px;font-size:13px;color:var(--dim);line-height:1.35;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#sysT b{color:var(--ink);font-size:15px;font-weight:500}
+#sysZoom{display:flex;gap:6px;flex-wrap:wrap;align-self:flex-start}
+#sysZoom button{min-height:36px;padding:0 10px;font-size:14px;border-radius:10px}
+#sysSel{font-size:13px;line-height:1.4;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 10px;display:none;align-self:flex-start;max-width:560px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#sysSel.show{display:block}
+#sysSel .d{color:var(--dim)}
+#sysFoot{position:absolute;left:0;right:0;bottom:0;padding:0 calc(var(--sr) + 10px) calc(var(--sb) + 10px) calc(var(--sl) + 10px);display:flex;flex-direction:column;gap:6px;pointer-events:none}
+#sysFoot>*{pointer-events:auto}
+body.sysc #sysFoot{display:none}
+#sysNote{font-size:12px;line-height:1.35;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:5px 10px;align-self:flex-start;max-width:560px}
+#sysNote.bad{color:#ffb4a2}
+.sysTime{display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px 8px;max-width:640px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.sysTime input{flex:1;accent-color:#ffd166;height:32px;margin:0}
+.sysTime button{min-height:40px;padding:0 10px}
+#sysDateTxt{font-size:14px;min-width:92px;text-align:center;line-height:1.2}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -159,6 +184,7 @@ body.red .ph img,body.red #viewImg{filter:brightness(.55)}
     <button id="bMode">Compass</button>
     <button id="bAlign" style="display:none">Align</button>
     <button id="bPass">ISS passes</button>
+    <button id="bSys">Solar system</button>
   </div>
 </div>
 
@@ -195,6 +221,7 @@ body.red .ph img,body.red #viewImg{filter:brightness(.55)}
   <p>The Sun, Moon, planets, bright stars and the space station for where you are right now. Hold the phone up, or drag to look around. Tap anything to see what it is.</p>
   <button class="big pri" id="goSensors">Start with compass</button>
   <button class="big" id="goDrag">Look around by dragging</button>
+  <button class="big" id="goSys">Solar system map</button>
   <button class="big" id="goNews">Read space news</button>
   <small id="startNote">Your phone will ask to use your location and motion sensors. Nothing leaves your phone.</small>
 </div></div>
@@ -211,6 +238,30 @@ body.red .ph img,body.red #viewImg{filter:brightness(.55)}
     <button class="big" id="newsMore">Load more</button>
     <p id="newsCredit">Headlines from the <a href="https://spaceflightnewsapi.net/" target="_blank" rel="noopener noreferrer">Spaceflight News API</a>, which gathers stories from NASA, ESA, SpaceNews, Spaceflight Now and other sites. Tap a story to open it.</p>
   </div></div>
+</div>
+
+<div id="sys" role="dialog" aria-modal="true" aria-labelledby="sysTitle">
+  <canvas id="sysCv" aria-label="Map of the solar system seen from above"></canvas>
+  <div id="sysHead">
+    <div class="sysrow">
+      <div id="sysT"><b id="sysTitle">Solar system</b><br><span id="sysSub">Seen from above</span></div>
+      <button id="sysPaths" class="on" aria-label="Show or hide spacecraft paths">Paths</button>
+      <button id="sysClose" aria-label="Back to the sky">Sky</button>
+    </div>
+    <div id="sysZoom">
+      <button data-z="inner">Inner planets</button><button data-z="mid">To Jupiter</button><button data-z="outer">To Neptune</button><button data-z="far">Voyagers</button>
+    </div>
+    <div id="sysSel" role="status" aria-live="polite"></div>
+  </div>
+  <div id="sysFoot">
+    <div id="sysNote"></div>
+    <div class="sysTime">
+      <button id="sysNow">Now</button>
+      <input type="range" id="sysDate" min="-1000" max="1000" step="1" value="0" aria-label="Date shown on the map">
+      <span id="sysDateTxt"></span>
+      <button id="sysPlay" aria-label="Play">▶</button>
+    </div>
+  </div>
 </div>
 
 <div class="sheet" id="sitesSheet"><div>
@@ -491,6 +542,8 @@ function computeProbes(time, obs, rot) {
       p.alt = hz.lat; p.az = hz.lon; p.v = enu(p.alt, p.az);
       const eq = A.EquatorFromVector(u); p.ra = eq.ra; p.dec = eq.dec;
       p.km = L; p.lt = r.lt; p.sun = PE.sunKm(src, time);
+      p.vs = 0;
+      if (!p.at) { const a = PE.helioKm(src, time.AddDays(-1 / 24)), b = PE.helioKm(src, time.AddDays(1 / 24)); p.vs = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 7200; }
       p.ok = isFinite(p.alt) && isFinite(L);
     } catch (e) { p.ok = false; }
   }
@@ -528,8 +581,9 @@ function fmtLt(s) {
 }
 function probeRow(o) {
   const pos = (o.alt >= 0 ? 'Altitude ' + o.alt.toFixed(1) + '°' : 'Below the horizon (' + o.alt.toFixed(1) + '°)') + ' · ' + dirName(o.az) + ' ' + Math.round(o.az) + '°';
-  return [pos, fmtKm(o.km) + ' from you (' + fmtAu(o.km) + ')', 'Radio signals take ' + fmtLt(o.lt) + ' each way', fmtKm(o.sun) + ' from the Sun']
-    .map(x => '<span>' + esc(x) + '</span>').join('');
+  const spd = o.vs ? 'Moving ' + o.vs.toFixed(1) + ' km/s (' + Math.round(o.vs * 3600).toLocaleString() + ' km/h) relative to the Sun' : '';
+  return [pos, fmtKm(o.km) + ' from you (' + fmtAu(o.km) + ')', 'Radio signals take ' + fmtLt(o.lt) + ' each way', fmtKm(o.sun) + ' from the Sun', spd]
+    .filter(Boolean).map(x => '<span>' + esc(x) + '</span>').join('');
 }
 function showProbeCard(o) {
   const card = $('card');
@@ -1742,7 +1796,7 @@ function loop() {
   if (nowMs - SATS.last > (S.mode === 'sensor' ? 250 : 500)) { satTick(nowMs); if (SATS.any) S.dirty = true; }
   if (S.sel && S.sel.sat && nowMs - lastSatCard > 1000) updateSatCard();
   if (nowMs - satCheck > 10 * 60e3) { satCheck = nowMs; refreshSats(false); }
-  if (!document.body.classList.contains('news') && (S.dirty || (S.mode === 'sensor' && OR.have))) { draw(); S.dirty = false; }
+  if (!document.body.classList.contains('news') && !document.body.classList.contains('sys') && (S.dirty || (S.mode === 'sensor' && OR.have))) { draw(); S.dirty = false; }
   requestAnimationFrame(loop);
 }
 let lastCard = 0;
@@ -1775,6 +1829,8 @@ addEventListener('online', () => refreshSats(false));
 
 compute(); loadSats(); updateView(); $('where').textContent = whereText();
 requestAnimationFrame(loop);
+/* shared with the solar system map script below */
+window.SKYAPP = { A, S, PE, PD, PROBES, BODIES, showCard, hint, esc, store, fmtKm, AU_KM };
 }
 </script>
 <script>
@@ -1890,6 +1946,411 @@ $('newsRefresh').onclick = () => refresh(false);
 $('newsMore').onclick = () => refresh(true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('news')) closeNews(); });
 window.addEventListener('online', () => { if (document.body.classList.contains('news') && N.fromCache) refresh(false); });
+}
+</script>
+<script id="pathdata" type="application/json">{}</script>
+<script>
+{
+/* ---------- Solar system map, seen from above ----------
+   Planets: astronomy-engine (heliocentric), turned into the plane of Earth's orbit (ecliptic, J2000) and
+   viewed from the north side, so everything circles counterclockwise. Distances are to scale; planet and
+   spacecraft sizes are not.
+   Spacecraft right now: the same saved NASA JPL Horizons data as the sky view (#probedata).
+   Spacecraft paths, past and planned: NASA JPL Horizons, saved in #pathdata (see the note there). */
+const K = window.SKYAPP;
+const $ = id => document.getElementById(id);
+const openBtns = [$('bSys'), $('goSys')];
+if (!K) { openBtns.forEach(b => { if (b) b.disabled = true; }); }
+else {
+const A = K.A, AU = 149597870.7, DAY = 864e5;
+const EPS = 23.4392911 * Math.PI / 180, CE = Math.cos(EPS), SE = Math.sin(EPS);
+const ecl = (x, y, z) => [x, y * CE + z * SE, -y * SE + z * CE];      // equatorial J2000 -> ecliptic J2000
+const esc = K.esc;
+let PATHS = {};
+try { PATHS = JSON.parse($('pathdata').textContent) || {}; } catch (e) { PATHS = {}; }
+const PATH_META = PATHS._meta || {}; delete PATHS._meta;
+
+const PLANETS = [
+  { name: 'Mercury', color: '#c9c2b8', per: 87.969, r: 3 }, { name: 'Venus', color: '#fff3d1', per: 224.701, r: 4 },
+  { name: 'Earth', color: '#6fb6ff', per: 365.256, r: 4.5 }, { name: 'Mars', color: '#ff8a5c', per: 686.98, r: 3.5 },
+  { name: 'Jupiter', color: '#f2dcb5', per: 4332.59, r: 7 }, { name: 'Saturn', color: '#ecd59a', per: 10759.22, r: 6 },
+  { name: 'Uranus', color: '#a7e6ea', per: 30688.5, r: 5 }, { name: 'Neptune', color: '#86a8ff', per: 60182, r: 5 },
+  { name: 'Pluto', color: '#b9a99a', per: 90560, r: 2.5, dwarf: true }
+];
+const ZOOM = { inner: 1.75, mid: 5.9, outer: 33, far: 175 };
+const jdOfDate = d => d / DAY + 2440587.5;
+const dateOfJd = jd => new Date((jd - 2440587.5) * DAY);
+// launch dates (UTC) and, for spacecraft now orbiting a planet, when they arrived
+const LAUNCH = { V1: '1977-09-05', V2: '1977-08-20', NH: '2006-01-19', CLIP: '2024-10-14', PSY: '2023-10-13', LUCY: '2021-10-16',
+  PSP: '2018-08-12', JUICE: '2023-04-14', JWST: '2021-12-25', SOLO: '2020-02-10', APEX: '2016-09-08', HERA: '2024-10-07', JUNO: '2011-08-05', BEPI: '2018-10-20' };
+const ARRIVE = { JUNO: '2016-07-05', BEPI: '2026-11-21' };
+const jdStr = s => jdOfDate(Date.parse(s + 'T12:00:00Z'));
+const V = { cx: 0, cy: 0, ppa: 1, off: 0, playing: false, sel: null, dirty: true, open: false, paths: K.store.get('sysPaths', true),
+  zoom: K.store.get('sysZoom', 'mid'), W: 0, H: 0, dpr: 1, lastNow: 0, orbits: null, hits: [] };
+const cv = $('sysCv'), g = cv.getContext('2d');
+
+/* ----- time ----- */
+const PAST = 50 * 365.25, FUT = 10 * 365.25;
+const sliderToOff = v => { const u = v / 1000; return u < 0 ? -PAST * u * u : FUT * u * u; };
+const offToSlider = d => Math.round(d < 0 ? -1000 * Math.sqrt(Math.min(1, -d / PAST)) : 1000 * Math.sqrt(Math.min(1, d / FUT)));
+const shownDate = () => new Date(Date.now() + V.off * DAY);
+const fmtDate = d => d.toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' });
+
+/* ----- positions, AU, ecliptic ----- */
+function planetPos(name, time) { if (name === 'Sun') return [0, 0, 0]; const v = A.HelioVector(name, time); return ecl(v.x, v.y, v.z); }
+function buildOrbits() {
+  const t0 = A.MakeTime(new Date());
+  V.orbits = PLANETS.map(p => {
+    const n = p.dwarf ? 360 : 240, pts = [];
+    for (let i = 0; i <= n; i++) { const q = planetPos(p.name, t0.AddDays(p.per * i / n)); pts.push(q[0], q[1]); }
+    return pts;
+  });
+}
+// Catmull-Rom position from a saved path (fixed time steps), or null outside it
+function pathPos(id, jd) {
+  const P = PATHS[id]; if (!P) return null;
+  for (const s of P.s) {
+    const [t0, dt, a] = s, n = a.length / 3;
+    const f = (jd - t0) / dt;
+    if (f < -0.01 || f > n - 1 + 0.01) continue;
+    const i = Math.max(0, Math.min(n - 2, Math.floor(f))), u = Math.max(0, Math.min(1, f - i));
+    const P0 = Math.max(0, i - 1), P3 = Math.min(n - 1, i + 2);
+    const out = [];
+    for (let k = 0; k < 3; k++) {
+      const p0 = a[P0 * 3 + k], p1 = a[i * 3 + k], p2 = a[(i + 1) * 3 + k], p3 = a[P3 * 3 + k];
+      out.push(0.5 * ((2 * p1) + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u * u * u));
+    }
+    return out;
+  }
+  return null;
+}
+function pathSpan(id) {
+  const P = PATHS[id]; if (!P || !P.s.length) return null;
+  const a = P.s[0], b = P.s[P.s.length - 1];
+  return [a[0], b[0] + b[1] * (b[2].length / 3 - 1)];
+}
+// where a spacecraft was or will be at a given time; { p: [x,y,z] AU, how } or null
+function probePos(o, time, jd) {
+  if (jd < jdStr(LAUNCH[o.id])) return null;
+  const src = K.PD[o.id];
+  const inSaved = src && jd >= src.recs[0][0] - 1 && jd <= src.recs[src.recs.length - 1][0] + 1;
+  if (o.at && jd >= jdStr(ARRIVE[o.id] || '1900-01-01')) return { p: planetPos(o.at, time), how: 'at' };
+  if (o.id === 'JWST' && !inSaved) { const e = planetPos('Earth', time); return { p: e, how: 'earth' }; }
+  if (inSaved && !o.at) { const k = K.PE.helioKm(src, time); return { p: ecl(k[0] / AU, k[1] / AU, k[2] / AU), how: 'saved' }; }
+  const q = pathPos(o.id, jd);
+  return q ? { p: q, how: 'path' } : null;
+}
+
+/* ----- view ----- */
+function resize() {
+  const dpr = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight;
+  if (w === V.W && h === V.H && dpr === V.dpr) return;
+  V.W = w; V.H = h; V.dpr = dpr; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); V.dirty = true;
+}
+function setZoom(z) {
+  V.zoom = z; K.store.set('sysZoom', z);
+  const R = ZOOM[z] || ZOOM.mid, room = Math.min(V.W, V.H - 230) / 2;
+  V.ppa = Math.max(40, room) / R; V.cx = 0; V.cy = 0;
+  // keep the map a little below the header
+  V.cy = 30 / V.ppa;
+  document.querySelectorAll('#sysZoom button').forEach(b => b.classList.toggle('on', b.dataset.z === z));
+  V.dirty = true;
+}
+const SX = x => V.W / 2 + (x - V.cx) * V.ppa, SY = y => V.H / 2 - (y - V.cy) * V.ppa;
+
+/* ----- drawing ----- */
+function ring(r1, r2, fill) {
+  g.fillStyle = fill; g.beginPath();
+  g.arc(SX(0), SY(0), r2 * V.ppa, 0, Math.PI * 2); g.arc(SX(0), SY(0), r1 * V.ppa, 0, Math.PI * 2, true); g.fill();
+}
+let labels = [];
+function label(text, x, y, color, font, force) {
+  g.font = font || '500 12px "Space Grotesk",system-ui,sans-serif';
+  const w = g.measureText(text).width, h = 14;
+  const tries = [[8, -4], [8, 12], [-8 - w, -4], [-8 - w, 12]];
+  for (const [dx, dy] of tries) {
+    const r = { x: x + dx, y: y + dy - h + 3, w, h };
+    if (r.x < 2 || r.x + w > V.W - 2) continue;
+    if (!force && labels.some(q => r.x < q.x + q.w && r.x + r.w > q.x && r.y < q.y + q.h && r.y + r.h > q.y)) continue;
+    labels.push(r); g.fillStyle = color; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(text, x + dx, y + dy); return true;
+  }
+  return false;
+}
+function diamond(x, y, s, color, fill) {
+  g.beginPath(); g.moveTo(x, y - s); g.lineTo(x + s, y); g.lineTo(x, y + s); g.lineTo(x - s, y); g.closePath();
+  g.strokeStyle = color; g.lineWidth = 1.6; g.stroke();
+  if (fill) { g.fillStyle = color; g.fill(); }
+}
+function drawPath(o, jd, dim) {
+  const P = PATHS[o.id]; if (!P) return;
+  const sel = V.sel === o;
+  g.strokeStyle = o.color; g.lineWidth = sel ? 2 : 1.2;
+  for (const seg of P.s) {
+    const [t0, dt, a] = seg, n = a.length / 3;
+    const cut = Math.max(0, Math.min(n - 1, (jd - t0) / dt));
+    const ci = Math.floor(cut), here = pathPos(o.id, jd);
+    // past: solid
+    if (jd > t0) {
+      g.globalAlpha = dim ? 0.18 : sel ? 0.95 : 0.6; g.setLineDash([]); g.beginPath();
+      g.moveTo(SX(a[0]), SY(a[1]));
+      for (let i = 1; i <= ci; i++) g.lineTo(SX(a[i * 3]), SY(a[i * 3 + 1]));
+      if (here && cut < n - 1) g.lineTo(SX(here[0]), SY(here[1]));
+      g.stroke();
+    }
+    // planned: dashed
+    if (jd < t0 + dt * (n - 1)) {
+      g.globalAlpha = dim ? 0.14 : sel ? 0.85 : 0.45; g.setLineDash([5, 5]); g.beginPath();
+      let started = false;
+      if (here && jd > t0) { g.moveTo(SX(here[0]), SY(here[1])); started = true; }
+      for (let i = jd > t0 ? ci + 1 : 0; i < n; i++) { const x = SX(a[i * 3]), y = SY(a[i * 3 + 1]); if (!started) { g.moveTo(x, y); started = true; } else g.lineTo(x, y); }
+      g.stroke(); g.setLineDash([]);
+    }
+  }
+  g.globalAlpha = 1;
+}
+function draw() {
+  resize();
+  const d = shownDate(), time = A.MakeTime(d), jd = jdOfDate(+d);
+  g.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
+  g.fillStyle = '#03050c'; g.fillRect(0, 0, V.W, V.H);
+  labels = []; V.hits = [];
+  const font = '500 12px "Space Grotesk",system-ui,sans-serif', small = '11px "Space Grotesk",system-ui,sans-serif';
+  // belts (rough extent)
+  ring(2.2, 3.3, 'rgba(170,150,120,.07)');
+  ring(30, 50, 'rgba(120,150,200,.06)');
+  if (3.3 * V.ppa > 60 && 3.3 * V.ppa < 2 * Math.max(V.W, V.H)) label('Asteroid belt', SX(0) + 2.4 * V.ppa * 0.71, SY(0) - 2.4 * V.ppa * 0.71, 'rgba(210,190,160,.5)', small);
+  if (50 * V.ppa > 60 && 50 * V.ppa < 2 * Math.max(V.W, V.H)) label('Kuiper belt', SX(0) + 40 * V.ppa * 0.71, SY(0) - 40 * V.ppa * 0.71, 'rgba(170,190,230,.5)', small);
+  // orbits
+  if (!V.orbits) buildOrbits();
+  PLANETS.forEach((p, k) => {
+    const a = V.orbits[k];
+    g.strokeStyle = p.color; g.globalAlpha = p.dwarf ? 0.2 : 0.3; g.lineWidth = 1;
+    if (p.dwarf) g.setLineDash([3, 4]);
+    g.beginPath(); g.moveTo(SX(a[0]), SY(a[1]));
+    for (let i = 2; i < a.length; i += 2) g.lineTo(SX(a[i]), SY(a[i + 1]));
+    g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+  });
+  // Sun
+  const sx = SX(0), sy = SY(0);
+  const sg = g.createRadialGradient(sx, sy, 0, sx, sy, 16); sg.addColorStop(0, 'rgba(255,215,94,1)'); sg.addColorStop(0.35, 'rgba(255,200,80,.8)'); sg.addColorStop(1, 'rgba(255,180,60,0)');
+  g.fillStyle = sg; g.beginPath(); g.arc(sx, sy, 16, 0, Math.PI * 2); g.fill();
+  V.hits.push({ o: K.BODIES.find(b => b.name === 'Sun'), name: 'Sun', x: sx, y: sy, r: 16 });
+  label('Sun', sx, sy, '#ffd75e', font, true);
+  // spacecraft paths
+  const probes = K.PROBES;
+  if (V.paths) for (const o of probes) drawPath(o, jd, V.sel && V.sel.probe && V.sel !== o);
+  // planets
+  const where = {};
+  PLANETS.forEach((p, k) => {
+    const q = planetPos(p.name, time); where[p.name] = q;
+    const x = SX(q[0]), y = SY(q[1]);
+    if (x < -40 || x > V.W + 40 || y < -40 || y > V.H + 40) return;
+    const orbitPx = Math.hypot(q[0], q[1]) * V.ppa;
+    g.fillStyle = p.color; g.beginPath(); g.arc(x, y, orbitPx < 8 ? 1.5 : p.r, 0, Math.PI * 2); g.fill();
+    if (p.name === 'Saturn' && orbitPx > 8) { g.strokeStyle = p.color; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, p.r + 4, (p.r + 4) * 0.4, -0.35, 0, Math.PI * 2); g.stroke(); }
+    const body = K.BODIES.find(b => b.name === p.name);
+    V.hits.push({ o: body || null, name: p.name, x, y, r: p.r + 4, planet: true });
+    if (orbitPx > 22 || V.sel === p.name) label(p.name, x, y, p.color, font, V.sel === p.name);
+  });
+  // spacecraft
+  const pos = {};
+  for (const o of probes) {
+    const r = probePos(o, time, jd); if (!r) continue;
+    pos[o.id] = r;
+    const x = SX(r.p[0]), y = SY(r.p[1]);
+    if (x < -30 || x > V.W + 30 || y < -30 || y > V.H + 30) continue;
+    const s = V.sel === o ? 7 : 5;
+    if (r.how === 'at' || r.how === 'earth') {
+      g.globalAlpha = 0.9; g.strokeStyle = o.color; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, (o.at === 'Jupiter' ? 11 : 8) + (V.sel === o ? 2 : 0), 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1;
+    } else diamond(x, y, s, o.color, V.sel === o);
+    V.hits.push({ o, name: o.name, x, y, r: 8, probe: true });
+  }
+  // spacecraft labels after markers so planets keep their place
+  const near = { at: 'at', earth: 'near Earth' };
+  for (const o of probes) {
+    const r = pos[o.id]; if (!r) continue;
+    const x = SX(r.p[0]), y = SY(r.p[1]);
+    if (x < -30 || x > V.W + 30 || y < -30 || y > V.H + 30) continue;
+    const txt = r.how === 'earth' ? o.short + ' (near Earth)' : o.short;
+    label(txt, x, y + (r.how === 'at' ? 12 : 0), o.color, small, V.sel === o);
+  }
+  // selection ring
+  const sh = V.hits.find(h => h.o === V.sel || h.name === V.sel);
+  if (sh) { g.strokeStyle = '#ffd166'; g.lineWidth = 2; g.beginPath(); g.arc(sh.x, sh.y, sh.r + 8, 0, Math.PI * 2); g.stroke(); }
+  // scale bar
+  const nice = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100], want = 110 / V.ppa;
+  const au = nice.reduce((b, v) => Math.abs(Math.log(v / want)) < Math.abs(Math.log(b / want)) ? v : b, 1);
+  const bw = au * V.ppa, by = V.H - (document.body.classList.contains('sysc') ? 18 : 120) - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sb')) || 0);
+  g.strokeStyle = 'rgba(233,238,252,.7)'; g.lineWidth = 1.5; g.beginPath();
+  g.moveTo(V.W - 14 - bw, by - 4); g.lineTo(V.W - 14 - bw, by); g.lineTo(V.W - 14, by); g.lineTo(V.W - 14, by - 4); g.stroke();
+  g.font = small; g.fillStyle = 'rgba(233,238,252,.75)'; g.textAlign = 'right'; g.textBaseline = 'bottom';
+  const km = au * AU;
+  g.fillText(au + ' AU = ' + (km >= 1e9 ? (km / 1e9).toFixed(1) + ' billion km' : Math.round(km / 1e6).toLocaleString() + ' million km'), V.W - 14, by - 6);
+  g.textAlign = 'left';
+  V.where = where; V.pos = pos; V.time = time; V.jd = jd;
+  updateText();
+}
+
+/* ----- text ----- */
+function distLine(p, e) { return Math.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2]); }
+const auTxt = a => (a >= 10 ? a.toFixed(1) : a >= 1 ? a.toFixed(2) : a.toFixed(3)) + ' AU';
+const kmTxt = a => { const km = a * AU; return km >= 1e9 ? (km / 1e9).toFixed(2) + ' billion km' : (km / 1e6).toFixed(km >= 1e8 ? 0 : 1) + ' million km'; };
+function speedAt(o, time, jd) {
+  const a = probePos(o, time.AddDays(-0.5), jd - 0.5), b = probePos(o, time.AddDays(0.5), jd + 0.5);
+  if (!a || !b || a.how !== b.how) return null;
+  return Math.hypot(b.p[0] - a.p[0], b.p[1] - a.p[1], b.p[2] - a.p[2]) * AU / 86400;
+}
+function updateText() {
+  const d = shownDate(), isNow = Math.abs(V.off) < 0.5;
+  $('sysSub').textContent = (isNow ? 'Now · ' : '') + fmtDate(d) + ' · seen from above';
+  $('sysDateTxt').textContent = isNow ? 'Today' : fmtDate(d);
+  const box = $('sysSel'), o = V.sel;
+  if (!o) { box.classList.remove('show'); box.innerHTML = ''; }
+  else {
+    const e = V.where.Earth || [0, 0, 0];
+    let html = '';
+    if (typeof o === 'string' || o.body) {
+      const name = typeof o === 'string' ? o : o.name, p = name === 'Sun' ? [0, 0, 0] : V.where[name];
+      if (p) html = '<b>' + esc(name) + '</b> <span class="d">on ' + esc(fmtDate(d)) + '</span><br>' +
+        (name === 'Sun' ? esc(auTxt(distLine(p, e)) + ' from Earth') :
+         name === 'Earth' ? esc(auTxt(Math.hypot(p[0], p[1], p[2])) + ' from the Sun') :
+         esc(auTxt(Math.hypot(p[0], p[1], p[2])) + ' from the Sun · ' + auTxt(distLine(p, e)) + ' (' + kmTxt(distLine(p, e)) + ') from Earth'));
+    } else if (o.probe) {
+      const r = V.pos[o.id];
+      if (!r) {
+        const span = pathSpan(o.id), launch = jdStr(LAUNCH[o.id]);
+        html = '<b>' + esc(o.name) + '</b><br><span class="d">' + esc(V.jd < launch ? 'Not launched yet on this date (launched ' + o.launched + ').' :
+          span && V.jd > span[1] ? 'Its saved path ends ' + fmtDate(dateOfJd(span[1])) + '.' : 'No saved position for this date.') + '</span>';
+      } else {
+        const sun = Math.hypot(r.p[0], r.p[1], r.p[2]), earth = distLine(r.p, e), v = r.how === 'at' ? null : speedAt(o, V.time, V.jd);
+        html = '<b>' + esc(o.name) + '</b> <span class="d">on ' + esc(fmtDate(d)) + '</span><br>' +
+          esc(auTxt(sun) + ' from the Sun · ' + auTxt(earth) + ' (' + kmTxt(earth) + ') from Earth') +
+          (v ? '<br>' + esc('Moving ' + v.toFixed(1) + ' km/s (' + Math.round(v * 3600).toLocaleString() + ' km/h) relative to the Sun') : '') +
+          (r.how === 'at' ? '<br><span class="d">' + esc('In orbit around ' + o.at + '.') + '</span>' : '') +
+          (r.how === 'earth' ? '<br><span class="d">Stays about 1.5 million km from Earth, too close to show apart at this scale.</span>' : '');
+      }
+    }
+    box.innerHTML = html; box.classList.toggle('show', !!html);
+  }
+  // note line
+  const note = $('sysNote'); let msg = '', bad = false;
+  const ends = Object.keys(PATHS).map(id => pathSpan(id)[1]);
+  const savedEnd = Math.max(...Object.values(K.PD).map(p => p.recs[p.recs.length - 1][0]));
+  if (V.jd > Math.max(savedEnd, ...(ends.length ? ends : [0])) + 1) { msg = 'Past the end of the saved spacecraft data, so only planets are shown. Planets are worked out on your phone.'; bad = true; }
+  else if (!Object.keys(PATHS).length) msg = 'Diamonds are spacecraft. Distances are to scale; sizes are not. Planets circle counterclockwise.';
+  else msg = 'Solid line: path so far. Dashed: planned path (JPL Horizons, saved ' + (PATH_META.saved || 'Dec 2026') + '). Distances to scale, sizes not.';
+  note.textContent = msg; note.classList.toggle('bad', bad);
+}
+
+/* ----- tap, pan, zoom ----- */
+const ptrs = new Map(); let gest = null;
+cv.addEventListener('pointerdown', e => {
+  cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptrs.size === 1) gest = { x0: e.clientX, y0: e.clientY, t0: Date.now(), moved: false };
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; gest = { pinch: Math.hypot(a.x - b.x, a.y - b.y), ppa0: V.ppa, moved: true, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, cx0: V.cx, cy0: V.cy }; }
+});
+cv.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId)) return;
+  const prev = ptrs.get(e.pointerId), cur = { x: e.clientX, y: e.clientY }; ptrs.set(e.pointerId, cur);
+  if (!gest) return;
+  if (ptrs.size >= 2 && gest.pinch) {
+    const [a, b] = [...ptrs.values()], dd = Math.hypot(a.x - b.x, a.y - b.y);
+    const k = Math.max(0.2, dd / gest.pinch);
+    zoomAt(gest.ppa0 * k / V.ppa, (a.x + b.x) / 2, (a.y + b.y) / 2);
+    return;
+  }
+  if (!gest.moved && Math.hypot(cur.x - gest.x0, cur.y - gest.y0) < 8) return;
+  gest.moved = true;
+  V.cx -= (cur.x - prev.x) / V.ppa; V.cy += (cur.y - prev.y) / V.ppa; V.dirty = true; clearZoomBtns();
+});
+function endPtr(e) {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.delete(e.pointerId);
+  if (gest && !gest.moved && !gest.pinch && Date.now() - gest.t0 < 400) pick(e.clientX, e.clientY);
+  if (ptrs.size === 0) gest = null;
+}
+cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
+cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
+function zoomAt(k, x, y) {
+  const np = Math.max(0.5, Math.min(60000, V.ppa * k));
+  const ax = V.cx + (x - V.W / 2) / V.ppa, ay = V.cy - (y - V.H / 2) / V.ppa;   // AU under the finger stays put
+  V.ppa = np; V.cx = ax - (x - V.W / 2) / np; V.cy = ay + (y - V.H / 2) / np; V.dirty = true; clearZoomBtns();
+}
+function clearZoomBtns() { document.querySelectorAll('#sysZoom button').forEach(b => b.classList.remove('on')); }
+function pick(x, y) {
+  let best = null, bd = 1e9;
+  for (const h of V.hits) {
+    const d = Math.hypot(h.x - x, h.y - y);
+    if (d < Math.max(24, h.r + 10) && d - (h.probe ? 4 : 0) < bd) { bd = d - (h.probe ? 4 : 0); best = h; }
+  }
+  if (!best) { V.sel = null; K.S.sel = null; K.showCard(); V.dirty = true; return; }
+  V.sel = best.o || best.name;
+  if (best.o) { K.S.sel = best.o; K.showCard(); fixCard(); } else { K.S.sel = null; K.showCard(); }
+  V.dirty = true;
+}
+// the info card is shared with the sky view; its "Point me there" button leaves the map first
+function fixCard() {
+  const go = $('cGo'); if (!go) return;
+  const orig = go.onclick; go.textContent = 'Find in the sky';
+  go.onclick = () => { closeSys(); if (orig) orig(); };
+  const cl = $('cClose'); if (cl) { const oc = cl.onclick; cl.onclick = () => { V.sel = null; V.dirty = true; if (oc) oc(); }; }
+}
+
+/* ----- controls ----- */
+function setOff(d, fromSlider) {
+  V.off = Math.max(-PAST, Math.min(FUT, d));
+  if (!fromSlider) $('sysDate').value = offToSlider(V.off);
+  V.dirty = true;
+}
+$('sysDate').addEventListener('input', e => { stopPlay(); setOff(sliderToOff(+e.target.value), true); });
+$('sysNow').onclick = () => { stopPlay(); setOff(0); };
+function stopPlay() { V.playing = false; $('sysPlay').textContent = '▶'; $('sysPlay').setAttribute('aria-label', 'Play'); }
+$('sysPlay').onclick = () => {
+  if (V.playing) return stopPlay();
+  if (V.off >= FUT - 1) setOff(0);
+  V.playing = true; V.lastT = performance.now(); $('sysPlay').textContent = '❚❚'; $('sysPlay').setAttribute('aria-label', 'Pause');
+};
+document.querySelectorAll('#sysZoom button').forEach(b => b.onclick = () => setZoom(b.dataset.z));
+$('sysPaths').onclick = () => { V.paths = !V.paths; K.store.set('sysPaths', V.paths); $('sysPaths').classList.toggle('on', V.paths); V.dirty = true; };
+$('sysPaths').classList.toggle('on', V.paths);
+
+let startWasOpen = false;
+function openSys() {
+  const st = $('start'); startWasOpen = !!st && getComputedStyle(st).display !== 'none';
+  if (st) st.style.display = 'none';
+  if (document.body.classList.contains('news')) $('newsClose').click();
+  document.body.classList.add('sys'); $('bSys').classList.add('on');
+  K.S.sel = null; K.showCard(); V.sel = null;
+  resize(); setZoom(V.zoom in ZOOM ? V.zoom : 'mid');
+  V.open = true; V.dirty = true; requestAnimationFrame(frame);
+  setTimeout(() => $('sysClose').focus({ preventScroll: true }), 0);
+}
+function closeSys() {
+  document.body.classList.remove('sys', 'sysc'); $('bSys').classList.remove('on'); V.open = false; stopPlay();
+  K.S.dirty = true;
+  if (startWasOpen) { $('start').style.display = ''; startWasOpen = false; }
+}
+$('bSys').onclick = openSys;
+$('goSys').onclick = openSys;
+$('sysClose').onclick = closeSys;
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && V.open && !$('viewer').classList.contains('show')) closeSys(); });
+addEventListener('resize', () => { if (V.open) { resize(); V.dirty = true; } });
+
+function frame(t) {
+  if (!V.open) return;
+  const cardOn = $('card').classList.contains('show');
+  if (document.body.classList.contains('sysc') !== cardOn) { document.body.classList.toggle('sysc', cardOn); V.dirty = true; }
+  if (V.playing) {
+    const dt = Math.min(0.1, (t - V.lastT) / 1000); V.lastT = t;
+    const rate = V.ppa * 5 > 200 ? 30 : 182;           // days per second: a month a second close in, half a year far out
+    setOff(V.off + dt * rate);
+    if (V.off >= FUT - 0.5) stopPlay();
+  }
+  if (Math.abs(V.off) < 0.5 && Date.now() - V.lastNow > 60e3) { V.lastNow = Date.now(); V.dirty = true; }
+  if (V.dirty) { V.dirty = false; try { draw(); } catch (e) { console.error(e); } }
+  requestAnimationFrame(frame);
+}
+}
 }
 </script>
 </body>
