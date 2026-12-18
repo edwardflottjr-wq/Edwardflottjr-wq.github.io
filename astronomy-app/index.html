@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Sky view</title>
-<meta name="claude:search" content="A live star map that shows the Sun, Moon, planets, bright stars and constellation lines for your location, aimed wherever your phone points. Hold the phone up to the sky or drag to look around, pinch to zoom, and tap any object for its altitude, direction, rise and set times. Dark night theme with a red night-vision mode, like a planetarium or sky-guide app.">
+<meta name="claude:search" content="A live star map that shows the Sun, Moon, planets, bright stars and constellation lines for your location, aimed wherever your phone points. Hold the phone up to the sky or drag to look around, pinch to zoom, and tap any object for its altitude, direction, rise and set times. Dark night theme with a red night-vision mode, like a planetarium or sky-guide app. A News tab lists the latest space and spaceflight headlines.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -61,6 +61,32 @@ button.pri{background:var(--acc);color:#1a1300;border-color:var(--acc)}
 #start svg{width:100%;height:auto;margin-bottom:6px}
 #red{position:fixed;inset:0;background:#ff1a00;mix-blend-mode:multiply;pointer-events:none;z-index:10;display:none}
 body.red #red{display:block}
+/* ---------- news view ---------- */
+#news{position:fixed;inset:0;z-index:8;background:var(--bg);display:none;flex-direction:column}
+body.news #news{display:flex}
+#newsHead{display:flex;gap:8px;align-items:center;padding:calc(var(--st) + 8px) calc(var(--sr) + 10px) 8px calc(var(--sl) + 10px);border-bottom:1px solid var(--line);background:#060a18}
+#newsHead h2{flex:1;margin:0;font-size:22px;font-weight:700;line-height:1.1}
+#newsHead h2 small{display:block;font-size:12px;font-weight:400;color:var(--dim);margin-top:2px}
+#newsBody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px calc(var(--sr) + 10px) calc(var(--sb) + 16px) calc(var(--sl) + 10px)}
+#newsBody .wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+#newsMsg{font-size:14px;color:var(--dim);background:#0a1022;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:none}
+#newsMsg.show{display:block}
+#newsMsg.bad{color:#ffb4a2}
+a.story{display:flex;gap:12px;text-decoration:none;color:var(--ink);background:#0a1022;border:1px solid var(--line);border-radius:14px;padding:12px;-webkit-user-select:text;user-select:text}
+a.story:active{background:#111a33}
+a.story:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+a.story .tx{flex:1;display:flex;flex-direction:column;gap:4px}
+a.story h3{margin:0;font-size:17px;line-height:1.25;font-weight:500}
+a.story .meta{font-size:13px;color:var(--acc)}
+a.story p{margin:0;font-size:14px;color:var(--dim);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+a.story img{width:92px;height:92px;flex:none;object-fit:cover;border-radius:10px;background:#111a33}
+body.red a.story img{filter:brightness(.55)}
+#newsMore{display:none}
+#newsMore.show{display:block}
+#newsCredit{font-size:12px;color:var(--dim);text-align:center;margin:6px 0 0}
+#newsCredit a{color:var(--dim)}
+.skel{height:116px;border-radius:14px;background:linear-gradient(90deg,#0a1022 0%,#121b36 50%,#0a1022 100%);background-size:200% 100%;animation:sk 1.4s linear infinite}
+@keyframes sk{to{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -69,6 +95,7 @@ body.red #red{display:block}
 
 <div id="top">
   <div id="stat"><b id="facing">Sky view</b><br><span id="where">Starting…</span></div>
+  <button id="bNews" aria-label="Space news">News</button>
   <button id="bFind" aria-label="Find an object">Find</button>
   <button id="bRed" aria-label="Red night mode">Red</button>
 </div>
@@ -109,8 +136,23 @@ body.red #red{display:block}
   <p>The Sun, Moon, planets and bright stars for where you are right now. Hold the phone up, or drag to look around. Tap anything to see what it is.</p>
   <button class="big pri" id="goSensors">Start with compass</button>
   <button class="big" id="goDrag">Look around by dragging</button>
+  <button class="big" id="goNews">Read space news</button>
   <small id="startNote">Your phone will ask to use your location and motion sensors. Nothing leaves your phone.</small>
 </div></div>
+
+<div id="news" role="dialog" aria-modal="true" aria-labelledby="newsTitle">
+  <div id="newsHead">
+    <h2 id="newsTitle">Space news<small id="newsWhen">Latest headlines</small></h2>
+    <button id="newsRefresh" aria-label="Refresh headlines">Refresh</button>
+    <button id="newsClose" aria-label="Back to the sky">Sky</button>
+  </div>
+  <div id="newsBody"><div class="wrap">
+    <div id="newsMsg" role="status" aria-live="polite"></div>
+    <div id="newsList"></div>
+    <button class="big" id="newsMore">Load more</button>
+    <p id="newsCredit">Headlines from the <a href="https://spaceflightnewsapi.net/" target="_blank" rel="noopener noreferrer">Spaceflight News API</a>, which gathers stories from NASA, ESA, SpaceNews, Spaceflight Now and other sites. Tap a story to open it.</p>
+  </div></div>
+</div>
 
 <div id="red"></div>
 
@@ -725,7 +767,7 @@ $('goDrag').onclick = () => begin(false);
 /* ---------- loop ---------- */
 function loop() {
   if (Date.now() - lastCalc > 5000) { compute(); $('where').textContent = whereText(); if (S.sel) showCardLite(); }
-  if (S.dirty || (S.mode === 'sensor' && OR.have)) { draw(); S.dirty = false; }
+  if (!document.body.classList.contains('news') && (S.dirty || (S.mode === 'sensor' && OR.have))) { draw(); S.dirty = false; }
   requestAnimationFrame(loop);
 }
 let lastCard = 0;
@@ -747,6 +789,118 @@ function showCardLite() { if (Date.now() - lastCard > 30000) { lastCard = Date.n
 
 compute(); updateView(); $('where').textContent = whereText();
 requestAnimationFrame(loop);
+}
+</script>
+<script>
+{
+/* ---------- Space news ----------
+   Source: Spaceflight News API v4 (free, no key, sends CORS headers).
+   Last good list is kept in localStorage so the tab still shows something offline. */
+const $ = id => document.getElementById(id);
+const API = 'https://api.spaceflightnewsapi.net/v4/articles/';
+const PAGE = 20, STALE = 20 * 60 * 1000, KEY = 'skyview.news';
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const okUrl = u => typeof u === 'string' && /^https?:\/\//i.test(u);
+const N = { items: [], fetched: 0, total: 0, busy: false, fromCache: false };
+
+function load() { try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && Array.isArray(v.items)) return v; } catch (e) {} return null; }
+function save() { try { localStorage.setItem(KEY, JSON.stringify({ items: N.items.slice(0, 60), fetched: N.fetched, total: N.total })); } catch (e) {} }
+
+function clean(a) {
+  let sum = String(a.summary || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  if (sum.length > 320) sum = sum.slice(0, 300).replace(/\s\S*$/, '') + '…';
+  return { id: a.id, title: String(a.title || 'Untitled').trim(), site: String(a.news_site || '').trim(),
+           date: a.published_at, url: okUrl(a.url) ? a.url : '', img: okUrl(a.image_url) ? a.image_url : '', sum };
+}
+
+function ago(iso) {
+  const t = Date.parse(iso); if (!t) return '';
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return m + ' min ago';
+  const h = Math.round(m / 60); if (h < 24) return h + (h === 1 ? ' hour ago' : ' hours ago');
+  const d = new Date(t);
+  return d.toLocaleDateString([], { month: 'short', day: 'numeric', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+}
+
+function msg(text, bad) { const m = $('newsMsg'); m.textContent = text || ''; m.classList.toggle('show', !!text); m.classList.toggle('bad', !!bad); }
+
+function render() {
+  const list = $('newsList');
+  if (!N.items.length) { list.innerHTML = ''; }
+  else list.innerHTML = N.items.map(a => {
+    const meta = [a.site, ago(a.date)].filter(Boolean).join(' · ');
+    const img = a.img ? '<img src="' + esc(a.img) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '';
+    const inner = img + '<div class="tx"><h3>' + esc(a.title) + '</h3>' + (meta ? '<div class="meta">' + esc(meta) + '</div>' : '') +
+      (a.sum ? '<p>' + esc(a.sum) + '</p>' : '') + '</div>';
+    return a.url ? '<a class="story" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">' + inner + '</a>'
+                 : '<a class="story" role="article">' + inner + '</a>';
+  }).join('');
+  list.querySelectorAll('img').forEach(im => im.onerror = () => im.remove());
+  $('newsMore').classList.toggle('show', !N.fromCache && N.items.length > 0 && N.items.length < N.total);
+  $('newsWhen').textContent = N.fetched ? 'Updated ' + new Date(N.fetched).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) +
+    (new Date(N.fetched).toDateString() === new Date().toDateString() ? '' : ', ' + new Date(N.fetched).toLocaleDateString([], { month: 'short', day: 'numeric' })) : 'Latest headlines';
+}
+
+async function get(offset) {
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const t = setTimeout(() => ctl && ctl.abort(), 15000);
+  try {
+    const r = await fetch(API + '?limit=' + PAGE + '&offset=' + offset + '&ordering=-published_at', { signal: ctl ? ctl.signal : undefined, cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    if (!j || !Array.isArray(j.results)) throw new Error('bad data');
+    return { items: j.results.map(clean), total: +j.count || 0 };
+  } finally { clearTimeout(t); }
+}
+
+async function refresh(more) {
+  if (N.busy) return; N.busy = true;
+  $('newsRefresh').disabled = true; $('newsMore').disabled = true;
+  if (!N.items.length) $('newsList').innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+  if (!more) msg('');
+  try {
+    if (navigator.onLine === false) throw new Error('offline');
+    const r = await get(more ? N.items.length : 0);
+    const seen = new Set(more ? N.items.map(a => a.id) : []);
+    N.items = (more ? N.items : []).concat(r.items.filter(a => !seen.has(a.id)));
+    N.total = r.total; N.fetched = more ? N.fetched : Date.now(); N.fromCache = false;
+    save(); render(); msg('');
+  } catch (e) {
+    const off = navigator.onLine === false || (e && e.message === 'offline');
+    render();
+    if (N.items.length) msg((off ? 'You are offline. ' : 'The news feed did not answer. ') + 'Showing headlines from ' +
+      (N.fetched ? ago(new Date(N.fetched).toISOString()) : 'earlier') + '.', true);
+    else msg((off ? 'You are offline, so headlines cannot load right now.' : 'The news feed did not answer.') + ' Tap Refresh to try again.', true);
+  } finally {
+    N.busy = false; $('newsRefresh').disabled = false; $('newsMore').disabled = false;
+  }
+}
+
+function openNews() {
+  const st = $('start');
+  N.backToStart = !!st && getComputedStyle(st).display !== 'none';
+  if (st) st.style.display = 'none';
+  document.body.classList.add('news');
+  $('bNews').classList.add('on');
+  if (!N.items.length) { const c = load(); if (c) { N.items = c.items; N.fetched = c.fetched || 0; N.total = c.total || 0; N.fromCache = true; } }
+  render();
+  if (!N.fetched || Date.now() - N.fetched > STALE || N.fromCache) refresh(false);
+  setTimeout(() => $('newsClose').focus({ preventScroll: true }), 0);
+}
+function closeNews() {
+  document.body.classList.remove('news');
+  $('bNews').classList.remove('on');
+  if (N.backToStart) { $('start').style.display = ''; N.backToStart = false; }
+}
+
+$('bNews').onclick = () => document.body.classList.contains('news') ? closeNews() : openNews();
+$('goNews').onclick = openNews;
+$('newsClose').onclick = closeNews;
+$('newsRefresh').onclick = () => refresh(false);
+$('newsMore').onclick = () => refresh(true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('news')) closeNews(); });
+window.addEventListener('online', () => { if (document.body.classList.contains('news') && N.fromCache) refresh(false); });
 }
 </script>
 </body>
