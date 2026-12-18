@@ -808,6 +808,8 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify({ items: N.item
 
 function clean(a) {
   let sum = String(a.summary || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  sum = sum.replace(/\s*The post .{0,300}? appeared first on .{0,80}?\.?$/i, '').trim();
+  if (/Archive Submissions Index Search|Skip to (main )?content|Discover the cosmos!/i.test(sum)) sum = '';
   if (sum.length > 320) sum = sum.slice(0, 300).replace(/\s\S*$/, '') + '…';
   return { id: a.id, title: String(a.title || 'Untitled').trim(), site: String(a.news_site || '').trim(),
            date: a.published_at, url: okUrl(a.url) ? a.url : '', img: okUrl(a.image_url) ? a.image_url : '', sum };
@@ -862,8 +864,9 @@ async function refresh(more) {
   try {
     if (navigator.onLine === false) throw new Error('offline');
     const r = await get(more ? N.items.length : 0);
-    const seen = new Set(more ? N.items.map(a => a.id) : []);
-    N.items = (more ? N.items : []).concat(r.items.filter(a => !seen.has(a.id)));
+    const key = a => a.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const seen = new Set(more ? N.items.map(key) : []);
+    N.items = (more ? N.items : []).concat(r.items.filter(a => { const k = key(a); if (seen.has(k)) return false; seen.add(k); return true; }));
     N.total = r.total; N.fetched = more ? N.fetched : Date.now(); N.fromCache = false;
     save(); render(); msg('');
   } catch (e) {
