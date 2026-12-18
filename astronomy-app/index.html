@@ -124,6 +124,11 @@ body.red .ph img,body.red #viewImg{filter:brightness(.55)}
 #siteList button{display:flex;width:100%;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px;text-align:left;background:#111a33;padding:8px 12px}
 #siteList .s{color:var(--dim);font-size:13px;white-space:nowrap}
 #siteList .s2{display:block;color:var(--dim);font-size:13px;line-height:1.35;margin-top:2px}
+#siteList button.route{display:block;margin:-2px 0 10px 16px;width:auto;background:#16301f;border:1px solid #2f6b45;color:#7dffb0;font-size:14px;padding:7px 12px}
+#roverMap{width:100%;height:min(62vh,440px);display:block;border-radius:10px;margin:0 0 8px;border:1px solid var(--line);touch-action:none}
+#roverInfo,#roverSrc{font-size:14px;margin:0 0 10px;line-height:1.45}
+#roverInfo .d,#roverSrc{color:var(--dim);font-size:13px}
+#roverBtns{display:flex;gap:8px}#roverBtns button{flex:1}
 #viewer{position:fixed;inset:0;z-index:9;background:rgba(2,4,10,.97);display:none;flex-direction:column}
 #viewer.show{display:flex}
 #viewer .vi{flex:1;display:flex;align-items:center;justify-content:center;padding:calc(var(--st) + 8px) 8px 8px;min-height:0}
@@ -271,6 +276,14 @@ body.sysc #sysFoot{display:none}
   <div id="siteList"></div>
   <p id="siteSrc"></p>
   <button class="big" id="closeSites">Close</button>
+</div></div>
+
+<div class="sheet" id="roverSheet"><div>
+  <h3 id="roverTitle">Drive route</h3>
+  <canvas id="roverMap" aria-label="Map of the rover's drive route"></canvas>
+  <p id="roverInfo"></p>
+  <p id="roverSrc"></p>
+  <div id="roverBtns"><button class="big" id="roverFit">Show whole route</button><button class="big" id="closeRover">Close</button></div>
 </div></div>
 
 <div id="viewer" role="dialog" aria-modal="true" aria-labelledby="viewTitle">
@@ -605,8 +618,11 @@ function showProbeCard(o) {
    Luna, Lunokhod, Surveyor and Chang'e 3 from the LROC team's 2016 coordinate list; Chang'e 4, 5 and 6,
    Chandrayaan-3, SLIM, Odysseus and Blue Ghost from the LROC team's own pages (lroc.im-ldi.com), all
    measured in Lunar Reconnaissance Orbiter images.
-   Mars: Wikipedia's "List of artificial objects on Mars", which compiles NASA and other agency values.
-   Mars positions are approximate; published values for the Viking landers differ by up to about half a degree.
+   Mars: Viking 1 and 2, Pathfinder, Spirit and Opportunity from NASA's NSSDCA spacecraft pages
+   (nssdc.gsfc.nasa.gov/nmc); Curiosity and Perseverance from the first stop in NASA's own rover map files
+   (mars.nasa.gov/mmgis-maps, see rover drive routes below). Phoenix, InSight and Zhurong are still from
+   Wikipedia's "List of artificial objects on Mars": not yet checked against a NASA or mission source.
+   Later studies of orbiter photos put the Viking landers up to about half a degree from the 1976 values.
    Latitude north +, longitude east +. */
 const SITES = {
   Moon: [
@@ -631,21 +647,21 @@ const SITES = {
     ['Blue Ghost 1', 'Firefly, with NASA', 'March 2, 2025', 18.5623, 61.8103, 'Private lander in Mare Crisium']
   ],
   Mars: [
-    ['Viking 1', 'NASA', 'July 20, 1976', 22.697, -48.222, 'First successful US Mars lander; worked until 1982'],
-    ['Viking 2', 'NASA', 'Sept 3, 1976', 48.269, 134.010, 'Worked until 1980'],
+    ['Viking 1', 'NASA', 'July 20, 1976', 22.27, -47.95, 'First successful US Mars lander; worked until 1982'],
+    ['Viking 2', 'NASA', 'Sept 3, 1976', 47.6673, 134.2809, 'Worked until 1980'],
     ['Pathfinder and Sojourner', 'NASA', 'July 4, 1997', 19.33, -33.55, 'First Mars rover'],
-    ['Spirit', 'NASA', 'Jan 4, 2004', -14.5717, 175.4786, 'Rover, worked until 2010'],
-    ['Opportunity', 'NASA', 'Jan 25, 2004', -1.9461, -5.5267, 'Rover, worked until 2018 and drove over 45 km'],
+    ['Spirit', 'NASA', 'Jan 4, 2004', -14.572, 175.478, 'Rover, worked until 2010'],
+    ['Opportunity', 'NASA', 'Jan 25, 2004', -1.946, -5.527, 'Rover, worked until 2018 and drove over 45 km'],
     ['Phoenix', 'NASA', 'May 25, 2008', 68.22, -125.70, 'Found water ice near the north pole'],
-    ['Curiosity', 'NASA', 'Aug 6, 2012', -4.5894, 137.4417, 'Rover in Gale Crater, still exploring', 1],
+    ['Curiosity', 'NASA', 'Aug 6, 2012', -4.5895, 137.4416, 'Rover in Gale Crater, still exploring', 1, 'MSL'],
     ['InSight', 'NASA', 'Nov 26, 2018', 4.5025, 135.6233, 'Measured marsquakes; ended Dec 2022'],
-    ['Perseverance', 'NASA', 'Feb 18, 2021', 18.4458, 77.4508, 'Rover in Jezero Crater, collecting samples', 1],
+    ['Perseverance', 'NASA', 'Feb 18, 2021', 18.4446, 77.4509, 'Rover in Jezero Crater, collecting samples', 1, 'M20'],
     ['Zhurong', 'China', 'May 2021', 25.1, 109.9, 'China’s first Mars rover; inactive since 2022']
   ]
 };
 const SITE_SRC = {
   Moon: 'Coordinates measured in NASA Lunar Reconnaissance Orbiter images: Apollo sites from NASA’s NSSDCA, the rest from the LROC camera team at Arizona State University.',
-  Mars: 'Coordinates from Wikipedia’s list of objects on Mars, which compiles NASA and other agency values. Treat them as approximate (within about half a degree).'
+  Mars: 'Coordinates: Viking 1 and 2, Pathfinder, Spirit and Opportunity from NASA’s NSSDCA catalog; Curiosity and Perseverance from NASA’s rover map files. Phoenix, InSight and Zhurong are from Wikipedia and not yet checked against NASA. The Viking values are from 1976 and may be off by up to half a degree.'
 };
 const llText = (la, lo) => Math.abs(la).toFixed(2) + '°' + (la >= 0 ? 'N' : 'S') + ' ' + Math.abs(lo).toFixed(2) + '°' + (lo >= 0 ? 'E' : 'W');
 let siteWorld = 'Moon', siteSel = -1;
@@ -653,10 +669,12 @@ function openSites(world) {
   siteWorld = world; siteSel = -1;
   $('sitesTitle').textContent = 'Landers and rovers on ' + (world === 'Moon' ? 'the Moon' : 'Mars');
   $('siteSrc').textContent = SITE_SRC[world];
-  $('siteNote').textContent = world === 'Moon' ? 'The shaded half is the side that always faces Earth.' : 'Green dots are rovers still working.';
+  $('siteNote').textContent = world === 'Moon' ? 'The shaded half is the side that always faces Earth.' : 'Green dots are rovers still working. Tap a rover’s route button to see where it has driven.';
   $('siteList').innerHTML = SITES[world].map((s, i) =>
-    '<button data-i="' + i + '"><span>' + esc(s[0]) + '<span class="s2">' + esc(s[1] + ' · ' + s[2]) + '<br>' + esc(s[5]) + '</span></span><span class="s">' + esc(llText(s[3], s[4])) + '</span></button>').join('');
-  $('siteList').querySelectorAll('button').forEach(b => b.onclick = () => { siteSel = +b.dataset.i; drawSiteMap(); const m = $('siteMap'); if (m.scrollIntoView) m.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
+    '<button data-i="' + i + '"><span>' + esc(s[0]) + '<span class="s2">' + esc(s[1] + ' · ' + s[2]) + '<br>' + esc(s[5]) + '</span></span><span class="s">' + esc(llText(s[3], s[4])) + '</span></button>' +
+    (s[7] && ROVERS[s[7]] ? '<button class="route" data-r="' + s[7] + '">See ' + esc(s[0]) + '’s drive route ›</button>' : '')).join('');
+  $('siteList').querySelectorAll('button.route').forEach(b => b.onclick = () => openRover(b.dataset.r));
+  $('siteList').querySelectorAll('button[data-i]').forEach(b => b.onclick = () => { siteSel = +b.dataset.i; drawSiteMap(); const m = $('siteMap'); if (m.scrollIntoView) m.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
   $('sitesSheet').classList.add('show');
   requestAnimationFrame(drawSiteMap);
 }
@@ -687,6 +705,176 @@ function drawSiteMap() {
     }
   });
 }
+
+/* ---------- rover drive routes ----------
+   NASA publishes each rover's drive stops as waypoint files for its own Mars rover maps (MMGIS):
+   mars.nasa.gov/mmgis-maps/M20/Layers/json/M20_waypoints.json (Perseverance) and
+   mars.nasa.gov/mmgis-maps/MSL/Layers/json/MSL_waypoints.json (Curiosity). The app asks NASA for the
+   newest file, keeps a thinned copy on the phone, and falls back to the copy saved below if NASA
+   can't be reached. Saved copies: Perseverance through sol 2063 (45.28 km), Curiosity through sol 5105
+   (38.88 km), both read Dec 18, 2026. Each saved route is a sample of NASA's points, so the line
+   is simplified; the live file draws every stop. NASA doesn't publish where the rovers will drive next. */
+const ROVERS = {
+  M20: { name: 'Perseverance', place: 'Jezero Crater', landed: Date.UTC(2021, 1, 18, 20, 55), url: 'https://mars.nasa.gov/mmgis-maps/M20/Layers/json/M20_waypoints.json',
+    saved: { sol: 2063, km: 45.279, pts: [[13,77.450886,18.444627],[66,77.452298,18.444529],[123,77.449635,18.438459],[171,77.447677,18.429548],[278,77.443059,18.433926],[350,77.448408,18.428975],[382,77.45894,18.4512],[405,77.421782,18.457078],[426,77.403438,18.450177],[441,77.408814,18.457643],[477,77.406168,18.458895],[556,77.401498,18.450755],[645,77.402935,18.450176],[674,77.408246,18.452765],[702,77.408696,18.458214],[732,77.384292,18.470368],[784,77.368632,18.482727],[856,77.364706,18.481089],[909,77.352829,18.483218],[960,77.352337,18.49651],[1042,77.336127,18.492921],[1100,77.326246,18.49198],[1129,77.320215,18.489512],[1145,77.314316,18.490276],[1174,77.306281,18.495001],[1219,77.303698,18.495985],[1264,77.298264,18.487234],[1286,77.298859,18.471772],[1313,77.291764,18.468805],[1348,77.278041,18.461469],[1411,77.264932,18.458706],[1502,77.255666,18.460791],[1560,77.254585,18.459467],[1608,77.264334,18.44758],[1674,77.262394,18.444824],[1710,77.235154,18.427599],[1805,77.22674,18.427658],[1856,77.220123,18.432063],[1904,77.220116,18.419975],[1955,77.232869,18.435492],[2022,77.233223,18.435594],[2063,77.232748,18.435551]] } },
+  MSL: { name: 'Curiosity', place: 'Gale Crater', landed: Date.UTC(2012, 7, 6, 5, 17), url: 'https://mars.nasa.gov/mmgis-maps/MSL/Layers/json/MSL_waypoints.json',
+    saved: { sol: 5105, km: 38.879, pts: [[3,137.441633,-4.589467],[100,137.44831,-4.590022],[340,137.44425,-4.593046],[372,137.430491,-4.600517],[455,137.41236,-4.623129],[550,137.401401,-4.628981],[641,137.398279,-4.639947],[702,137.383015,-4.659361],[799,137.377519,-4.662574],[981,137.37136,-4.667843],[1085,137.369401,-4.671414],[1257,137.36511,-4.678302],[1399,137.356275,-4.684578],[1553,137.356727,-4.706201],[1677,137.360731,-4.715793],[1789,137.37162,-4.721724],[1949,137.377104,-4.729128],[2116,137.38019,-4.725571],[2414,137.384165,-4.725723],[2613,137.38099,-4.734043],[2924,137.391503,-4.730147],[3076,137.412325,-4.73536],[3274,137.396105,-4.744375],[3417,137.39116,-4.748701],[3560,137.398632,-4.758365],[3721,137.397902,-4.763924],[3892,137.399822,-4.769711],[4074,137.406035,-4.777822],[4244,137.408777,-4.786236],[4389,137.398976,-4.783387],[4523,137.387747,-4.79641],[4641,137.379354,-4.806691],[4893,137.381581,-4.814397],[5105,137.389706,-4.828912]] } }
+};
+const SOL_MS = 88775244, MARS_R = 3389500;
+const solDate = (r, sol) => new Date(r.landed + sol * SOL_MS);
+const fmtDay = d => d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+function roverParse(j) {
+  const f = (j && j.features) || [], pts = [];
+  let km = null;
+  f.forEach(x => {
+    const p = x.properties || {}, c = (x.geometry && x.geometry.coordinates) || [];
+    const lo = +(p.lon != null ? p.lon : c[0]), la = +(p.lat != null ? p.lat : c[1]), sol = +p.sol;
+    if (isFinite(lo) && isFinite(la) && isFinite(sol)) { pts.push([sol, +lo.toFixed(6), +la.toFixed(6)]); if (isFinite(+p.dist_total_m)) km = +p.dist_total_m / 1000; }
+  });
+  if (pts.length < 10) return null;
+  pts.sort((a, b) => a[0] - b[0]);
+  let keep = pts;
+  if (pts.length > 1500) { const n = Math.ceil(pts.length / 1500); keep = pts.filter((p, i) => i % n === 0 || i === pts.length - 1); }
+  return { sol: pts[pts.length - 1][0], km, pts: keep };
+}
+async function roverData(id) {
+  const r = ROVERS[id], key = 'rover_' + id;
+  let cached = null;
+  try { cached = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+  if (cached && Date.now() - cached.t < 12 * 3600e3) return Object.assign({ how: 'cache' }, cached);
+  try {
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const tm = ctl ? setTimeout(() => ctl.abort(), 15000) : 0;
+    const res = await fetch(r.url, { cache: 'no-cache', signal: ctl ? ctl.signal : undefined });
+    clearTimeout(tm);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const d = roverParse(await res.json());
+    if (!d) throw new Error('no points');
+    d.t = Date.now();
+    try { localStorage.setItem(key, JSON.stringify(d)); } catch (e) {}
+    return Object.assign({ how: 'live' }, d);
+  } catch (e) {
+    if (cached) return Object.assign({ how: 'cache' }, cached);
+    return Object.assign({ how: 'saved' }, r.saved);
+  }
+}
+const RV = { id: null, d: null, view: null, sel: -1, ptrs: new Map(), moved: 0 };
+function roverXY(lo, la) {
+  const p = RV.d.pts[0], k = Math.PI / 180 * MARS_R;
+  return [(lo - p[1]) * k * Math.cos(p[2] * Math.PI / 180), (la - p[2]) * k];
+}
+function roverFit() {
+  const c = $('roverMap'), w = c.clientWidth || 320, h = c.clientHeight || 320;
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  RV.d.pts.forEach(p => { const [x, y] = roverXY(p[1], p[2]); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
+  const s = Math.min((w - 40) / Math.max(1, x1 - x0), (h - 40) / Math.max(1, y1 - y0));
+  RV.view = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, s };
+}
+async function openRover(id) {
+  const r = ROVERS[id];
+  RV.id = id; RV.sel = -1; RV.d = null;
+  $('roverTitle').textContent = r.name + '’s drive route';
+  $('roverInfo').textContent = 'Getting the newest route from NASA…';
+  $('roverSrc').textContent = '';
+  $('roverSheet').classList.add('show');
+  const d = await roverData(id);
+  if (RV.id !== id) return;
+  RV.d = d;
+  const last = d.pts[d.pts.length - 1];
+  $('roverInfo').innerHTML =
+    '<b>' + esc(r.name) + '</b> in ' + esc(r.place) + ', ' + esc(llText(last[2], last[1])) + '<br>' +
+    'Last drive in NASA’s data: sol ' + d.sol + ', about ' + esc(fmtDay(solDate(r, d.sol))) +
+    (d.km ? ' · ' + d.km.toFixed(1) + ' km (' + (d.km * 0.621371).toFixed(1) + ' miles) driven since landing' : '') + '<br>' +
+    '<span class="d">The line is where it has driven. NASA doesn’t publish where it will drive next. Pinch to zoom, drag to move, tap the line for the date it was there.</span>';
+  $('roverSrc').textContent = (d.how === 'live' ? 'Route data: NASA’s rover map files (mars.nasa.gov), fetched just now.' :
+    d.how === 'cache' ? 'Route data: NASA’s rover map files (mars.nasa.gov), saved on this phone ' + fmtDay(new Date(d.t)) + '.' :
+    'Route data: a simplified copy of NASA’s rover map file (mars.nasa.gov), saved Dec 18, 2026. NASA couldn’t be reached, so newer drives may be missing.') +
+    ' Sol dates are approximate (a sol is a Mars day, 24 h 40 min).';
+  requestAnimationFrame(() => { roverFit(); drawRover(); });
+}
+function drawRover() {
+  if (!RV.d) return;
+  const c = $('roverMap'), g = c.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
+  const w = c.clientWidth || 320, h = c.clientHeight || 320;
+  c.width = w * dpr; c.height = h * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (!RV.view) roverFit();
+  const V = RV.view, P = (lo, la) => { const [x, y] = roverXY(lo, la); return [w / 2 + (x - V.cx) * V.s, h / 2 - (y - V.cy) * V.s]; };
+  g.fillStyle = RV.id === 'MSL' ? '#24110a' : '#2a130b'; g.fillRect(0, 0, w, h);
+  // grid every "nice" distance
+  const nice = m => { const e = Math.pow(10, Math.floor(Math.log10(m))); return [1, 2, 5, 10].map(k => k * e).find(v => v >= m); };
+  const step = nice(70 / V.s);
+  g.strokeStyle = 'rgba(200,210,235,.09)'; g.lineWidth = 1; g.beginPath();
+  const xA = V.cx - w / 2 / V.s, yA = V.cy - h / 2 / V.s;
+  for (let x = Math.floor(xA / step) * step; x < xA + w / V.s; x += step) { const sx = w / 2 + (x - V.cx) * V.s; g.moveTo(sx, 0); g.lineTo(sx, h); }
+  for (let y = Math.floor(yA / step) * step; y < yA + h / V.s; y += step) { const sy = h / 2 - (y - V.cy) * V.s; g.moveTo(0, sy); g.lineTo(w, sy); }
+  g.stroke();
+  // route
+  const pts = RV.d.pts;
+  g.strokeStyle = '#ffb27a'; g.lineWidth = 2.2; g.lineJoin = 'round'; g.beginPath();
+  pts.forEach((p, i) => { const [x, y] = P(p[1], p[2]); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+  g.stroke();
+  g.font = '12px "Space Grotesk",system-ui,sans-serif'; g.textBaseline = 'middle';
+  const [lx, ly] = P(pts[0][1], pts[0][2]);
+  g.fillStyle = '#cfd6ea'; g.beginPath(); g.moveTo(lx, ly - 7); g.lineTo(lx + 6, ly + 5); g.lineTo(lx - 6, ly + 5); g.closePath(); g.fill();
+  g.fillText('Landing', lx + 10, ly);
+  const L = pts[pts.length - 1], [cx, cy] = P(L[1], L[2]);
+  g.fillStyle = '#7dffb0'; g.beginPath(); g.arc(cx, cy, 6, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = '#7dffb0'; g.lineWidth = 1.5; g.beginPath(); g.arc(cx, cy, 11, 0, Math.PI * 2); g.stroke();
+  g.fillText('Now (sol ' + RV.d.sol + ')', cx + 15, cy);
+  if (RV.sel >= 0 && pts[RV.sel]) {
+    const p = pts[RV.sel], [sx, sy] = P(p[1], p[2]), t = 'Sol ' + p[0] + ' · ' + fmtDay(solDate(ROVERS[RV.id], p[0]));
+    g.fillStyle = '#ffd166'; g.beginPath(); g.arc(sx, sy, 5, 0, Math.PI * 2); g.fill();
+    g.font = '500 13px "Space Grotesk",system-ui,sans-serif'; const tw = g.measureText(t).width;
+    const tx = Math.min(w - tw - 6, Math.max(6, sx - tw / 2)), ty = sy > 30 ? sy - 18 : sy + 18;
+    g.fillStyle = 'rgba(5,8,18,.8)'; g.fillRect(tx - 4, ty - 10, tw + 8, 20); g.fillStyle = '#ffd166'; g.fillText(t, tx, ty);
+  }
+  // scale bar and north arrow
+  const bar = nice(90 / V.s), bw = bar * V.s;
+  g.strokeStyle = '#cfd6ea'; g.lineWidth = 2; g.beginPath(); g.moveTo(10, h - 14); g.lineTo(10 + bw, h - 14); g.moveTo(10, h - 19); g.lineTo(10, h - 9); g.moveTo(10 + bw, h - 19); g.lineTo(10 + bw, h - 9); g.stroke();
+  g.fillStyle = '#cfd6ea'; g.font = '12px "Space Grotesk",system-ui,sans-serif';
+  g.fillText(bar >= 1000 ? (bar / 1000) + ' km' : bar + ' m', 16 + bw, h - 14);
+  g.textAlign = 'center'; g.fillText('N ↑', w - 18, 14); g.textAlign = 'left';
+}
+(function roverTouch() {
+  const c = $('roverMap'); if (!c) return;
+  const pos = e => { const b = c.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  let last = null;
+  c.addEventListener('pointerdown', e => { if (!RV.d) return; try { c.setPointerCapture(e.pointerId); } catch (x) {} RV.ptrs.set(e.pointerId, pos(e)); RV.moved = 0; last = null; });
+  c.addEventListener('pointermove', e => {
+    if (!RV.ptrs.has(e.pointerId) || !RV.view) return;
+    const prev = RV.ptrs.get(e.pointerId), now = pos(e); RV.ptrs.set(e.pointerId, now);
+    const V = RV.view;
+    if (RV.ptrs.size === 1) {
+      V.cx -= (now[0] - prev[0]) / V.s; V.cy += (now[1] - prev[1]) / V.s;
+      RV.moved += Math.abs(now[0] - prev[0]) + Math.abs(now[1] - prev[1]);
+    } else if (RV.ptrs.size === 2) {
+      const [a, b] = [...RV.ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (last) {
+        const w = c.clientWidth || 320, h = c.clientHeight || 320, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+        const wx = V.cx + (mx - w / 2) / V.s, wy = V.cy - (my - h / 2) / V.s;
+        V.s = Math.min(50, Math.max(0.002, V.s * d / last));
+        V.cx = wx - (mx - w / 2) / V.s; V.cy = wy + (my - h / 2) / V.s;
+      }
+      last = d; RV.moved = 99;
+    }
+    drawRover();
+  });
+  const up = e => {
+    if (!RV.ptrs.has(e.pointerId)) return;
+    const p = RV.ptrs.get(e.pointerId); RV.ptrs.delete(e.pointerId); last = null;
+    if (RV.ptrs.size || RV.moved > 8 || !RV.d) return;
+    const w = c.clientWidth || 320, h = c.clientHeight || 320, V = RV.view;
+    let best = -1, bd = 22;
+    RV.d.pts.forEach((q, i) => { const [x, y] = roverXY(q[1], q[2]); const dd = Math.hypot(w / 2 + (x - V.cx) * V.s - p[0], h / 2 - (y - V.cy) * V.s - p[1]); if (dd < bd) { bd = dd; best = i; } });
+    RV.sel = best; drawRover();
+  };
+  c.addEventListener('pointerup', up); c.addEventListener('pointercancel', e => { RV.ptrs.delete(e.pointerId); last = null; });
+  c.addEventListener('wheel', e => { if (!RV.view) return; e.preventDefault(); RV.view.s = Math.min(50, Math.max(0.002, RV.view.s * (e.deltaY < 0 ? 1.2 : 1 / 1.2))); drawRover(); }, { passive: false });
+  $('roverFit').onclick = () => { if (RV.d) { roverFit(); drawRover(); } };
+  $('closeRover').onclick = () => $('roverSheet').classList.remove('show');
+  $('roverSheet').onclick = e => { if (e.target.id === 'roverSheet') $('roverSheet').classList.remove('show'); };
+  addEventListener('resize', () => { if ($('roverSheet').classList.contains('show') && RV.d) { roverFit(); drawRover(); } });
+})();
 
 /* ---------- NASA photos and facts ----------
    Photos: NASA Image and Video Library API (images-api.nasa.gov), free, no key, works from a web page.
