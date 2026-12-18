@@ -640,7 +640,7 @@ function drawSiteMap() {
    credit and links to its NASA page. Results are kept on the phone for 30 days and used offline. */
 const NASA_API = 'https://images-api.nasa.gov/search';
 const MEDIA_Q = {
-  Sun: 'Sun Solar Dynamics Observatory', Moon: 'full moon', Mercury: 'Mercury MESSENGER', Venus: 'Venus Magellan',
+  Sun: 'Sun Solar Dynamics Observatory', Moon: 'Moon Lunar Reconnaissance Orbiter', Mercury: 'Mercury MESSENGER', Venus: 'Venus Magellan',
   Mars: 'Mars Hubble', Jupiter: 'Jupiter Juno', Saturn: 'Saturn Cassini', Uranus: 'Uranus Voyager 2', Neptune: 'Neptune Voyager 2',
   Sirius: 'Sirius', Betelgeuse: 'Betelgeuse', Polaris: 'Polaris star',
   sat25544: 'International Space Station', sat20580: 'Hubble Space Telescope'
@@ -694,14 +694,15 @@ function shapeItems(json, natural) {
       desc: String(d.description_508 || d.description || '').replace(/\s+/g, ' ').slice(0, 500), thumb: l.thumb, big: l.big
     };
   }).filter(x => x.id && x.thumb && /^https:\/\/images-assets\.nasa\.gov\//.test(x.thumb) && /^https:\/\/images-assets\.nasa\.gov\//.test(x.big));
-  const good = natural ? items.filter(x => !NOT_PHOTO.test(x.title + ' ' + x.desc.slice(0, 120))) : items;
-  return (good.length >= 3 ? good : items).slice(0, 8);
+  const seen = new Set(), uniq = items.filter(x => { const k = x.title.toLowerCase().replace(/[^a-z]/g, '').slice(0, 28); if (seen.has(k)) return false; seen.add(k); return true; });
+  const good = natural ? uniq.filter(x => !NOT_PHOTO.test(x.title + ' ' + x.desc.slice(0, 120))) : uniq;
+  return (good.length >= 3 ? good : uniq).slice(0, 8);
 }
 async function loadMedia(o) {
   const key = mediaKey(o), q = mediaQ(o), box = $('ph'), msg = $('phMsg');
   if (!box) return;
   if (!q) { $('phWrap').style.display = 'none'; return; }
-  const cached = MEM[key] || store.get('nasa.' + key, null);
+  const cached = MEM[key] || store.get('nasa2.' + key, null);
   if (cached) renderMedia(cached.items, o);
   const fresh = cached && Date.now() - cached.t < 30 * 86400e3;
   if (fresh) return;
@@ -709,12 +710,12 @@ async function loadMedia(o) {
   if (!navigator.onLine) { if (!cached) msg.textContent = 'NASA photos need an internet connection.'; return; }
   try {
     const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 12000);
-    const r = await fetch(NASA_API + '?media_type=image&page_size=24&q=' + encodeURIComponent(q), { signal: ctl.signal });
+    const r = await fetch(NASA_API + '?media_type=image&page_size=40&q=' + encodeURIComponent(q), { signal: ctl.signal });
     clearTimeout(tm);
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const items = shapeItems(await r.json(), !o.probe && !o.sat);
     const rec = { t: Date.now(), items };
-    MEM[key] = rec; store.set('nasa.' + key, rec);
+    MEM[key] = rec; store.set('nasa2.' + key, rec);
     if (S.sel === o) renderMedia(items, o);
   } catch (e) {
     if (S.sel === o && !cached && $('phMsg')) $('phMsg').textContent = 'Couldn’t reach NASA’s photo library just now. Try again later.';
@@ -723,7 +724,7 @@ async function loadMedia(o) {
 function renderMedia(items, o) {
   const box = $('ph'), msg = $('phMsg'); if (!box || S.sel !== o) return;
   if (!items.length) { box.innerHTML = ''; msg.textContent = 'NASA’s library has no photos for this one.'; return; }
-  box.innerHTML = items.map((x, i) => '<button data-i="' + i + '" aria-label="' + esc(x.title) + '"><img loading="lazy" alt="" src="' + esc(x.thumb) + '"></button>').join('');
+  box.innerHTML = items.map((x, i) => '<button data-i="' + i + '" aria-label="' + esc(x.title) + '"><img alt="" src="' + esc(x.thumb) + '"></button>').join('');
   box.querySelectorAll('img').forEach(img => img.onerror = () => { const b = img.parentNode; if (b) b.remove(); });
   box.querySelectorAll('button').forEach(b => b.onclick = () => openViewer(items[+b.dataset.i]));
   msg.innerHTML = 'Photos: <a href="https://images.nasa.gov/" target="_blank" rel="noopener noreferrer">NASA Image and Video Library</a>. Tap one for details and credit.';
