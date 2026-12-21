@@ -101,6 +101,8 @@ figcaption{font-size:14px;color:var(--muted);margin-top:8px}
 .photos h3{font-size:22px;font-weight:600}
 .photos figure{padding:10px}
 .photos img{display:block;width:100%;height:auto;border-radius:6px;background:#fff}
+.photos .key{font-size:14px;margin-top:8px;columns:2 220px;column-gap:20px}
+.photos .key span{display:block;break-inside:avoid}
 .photos .credit{font-size:13px;color:var(--muted);margin-top:6px}
 .photos .credit a{color:inherit}
 .manual{border:1px solid var(--brass);background:var(--brassbg);border-radius:12px;padding:14px 16px;margin-bottom:16px;max-width:860px}
@@ -125,8 +127,6 @@ svg text.sm{font-size:15px;opacity:.8}
 .hero svg text{font-size:18px}
 @media(prefers-reduced-motion:no-preference){details.sym[open] .body{animation:fd .18s ease-out}@keyframes fd{from{opacity:0}to{opacity:1}}}
 </style>
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" type="image/png" href="icon-180.png">
 </head>
 <body>
 <header class="top">
@@ -164,10 +164,10 @@ svg text.sm{font-size:15px;opacity:.8}
   <ol class="steps" id="fc"></ol>
  </section>
  <section class="view" id="v-diagrams" hidden>
-  <div class="viewhead"><h2>Diagrams</h2><p>Original line drawings made for this page. They show how parts relate, not exact dimensions. Swipe sideways on a phone if a drawing is wider than the screen.</p></div>
-  <div class="figs" id="figs"></div>
-  <div class="viewhead photohead"><h2>Photos and period drawings</h2><p>Free images from Wikimedia Commons and US patents. Each one shows who made it and its license; tap the source link to see the original file. Patent drawings show the design as filed, which can differ in detail from production guns.</p></div>
+  <div class="viewhead"><h2>Diagrams</h2><p>Army manual drawings, patent drawings and photos come first, because they show real parts. Each one shows who made it and its license; tap the picture to open it full size, or the source link to see the original file. Patent drawings show the design as filed, which can differ in detail from the guns that were sold.</p></div>
   <div class="photos" id="photos"></div>
+  <div class="viewhead photohead"><h2>Simplified drawings</h2><p>Line drawings made for this page to show how parts relate, not exact shapes or sizes. Swipe sideways on a phone if a drawing is wider than the screen.</p></div>
+  <div class="figs" id="figs"></div>
  </section>
  <section class="view" id="v-sources" hidden>
   <div class="viewhead"><h2>Sources</h2><p>Each line in an entry carries a tag that points here. A dashed <span class="tag sp">Shop practice</span> tag means common gunsmithing practice that I could not tie to one of these sources, so treat it as a lead to check against a shop manual. This list shows the sources for the gun you picked.</p></div>
@@ -1390,6 +1390,30 @@ const MAN={"870":[["RemArms 870 owner's manual (PDF)","https://www.remarms.com/s
  "1911":[["TM 9-1005-211-12, Army M1911A1 manual (scan)","https://archive.org/details/TM9-1005-211-12"]]};
 const MANNOTE={"1911":"This is the Army manual for the GI pistol. Kimber publishes its own manuals; I didn't check Kimber's site for yours.","1022":"This printing covers serial numbers 0031-00000 and up. The manual says to check Ruger.com/Manuals for the one that matches an older rifle.","mk1":"I found no Ruger manual for the Mark I online.","74":"I found no Winchester manual for the Model 74 online.","sc":"I found no maker's manual for the Snake Charmer online."};
 
+const PD_ARMY="Public domain, US Army work";
+Object.assign(PH,{
+"1911-exploded":{f:"img/1911-exploded.jpg",w:1280,h:650,t:"Army exploded view, whole pistol",c:"Every part of the M1911A1 laid out in assembly order: barrel group and slide on the left, frame in the middle, lockwork, grips and magazine on the right. Muzzle to the left.",by:"US Army, from TM 9-1005-211-12 (Change 5, 1975), as cut from the manual by Wikimedia Commons user Shotgun",lic:PD_ARMY,src:"https://commons.wikimedia.org/wiki/File:Expl-1911A1_CompAssy.jpg",ch:"Background trimmed."},
+"1911-slide-group":{f:"img/1911-slide-group.jpg",w:1280,h:550,t:"Army exploded view, slide group",c:"The slide and everything that comes off with it in a detail strip.",by:"US Army, from TM 9-1005-211-35 (April 1968), as cut from the manual by Wikimedia Commons user Shotgun",lic:PD_ARMY,src:"https://commons.wikimedia.org/wiki/File:Expl-1911A1_Slide.jpg",ch:"Background trimmed.",k:[[1,"Recoil spring plug"],[2,"Recoil spring"],[3,"Recoil spring guide"],[4,"Barrel bushing"],[5,"Barrel"],[6,"Barrel link pin"],[7,"Barrel link"],[8,"Firing pin stop"],[9,"Firing pin"],[10,"Firing pin spring"],[11,"Extractor"],[12,"Slide assembly"],[13,"Rear sight"],[14,"Front sight"],[15,"Slide"]],kn:"Part names as listed on the Wikimedia Commons gallery page for these drawings, which follows the Army parts list."},
+"1911-frame-group":{f:"img/1911-frame-group.jpg",w:940,h:992,t:"Army exploded view, frame group",c:"The frame with its lockwork, safeties, mainspring housing, magazine catch and grips.",by:"US Army, from TM 9-1005-211-35 (April 1968), as cut from the manual by Wikimedia Commons user Shotgun",lic:PD_ARMY,src:"https://commons.wikimedia.org/wiki/File:Expl-1911A1_Receiver.jpg",ch:"Background trimmed and resized.",k:[[1,"Thumb safety"],[2,"Mainspring housing pin"],[3,"Grip safety"],[4,"Mainspring housing assembly"],[5,"Spring pin"],[6,"Lanyard loop"],[7,"Mainspring housing"],[8,"Mainspring housing pin retainer"],[9,"Mainspring cap pin"],[10,"Mainspring"],[11,"Plunger"],[12,"Sear spring"],[13,"Hammer pin"],[14,"Hammer"],[15,"Hammer strut pin"],[16,"Hammer strut"],[17,"Sear pin"],[18,"Sear"],[19,"Disconnector"],[20,"Magazine catch"],[21,"Magazine catch lock"],[22,"Magazine catch spring"],[23,"Trigger"],[24,"Ejector pin"],[25,"Ejector"],[26,"Grip screws"],[27,"Left grip"],[28,"Right grip"],[29,"Grip screw bushings"],[30,"Safety plunger"],[31,"Plunger spring"],[32,"Slide stop plunger"],[33,"Plunger tube"],[34,"Frame (receiver)"]],kn:"Part names as listed on the Wikimedia Commons gallery page for these drawings, which follows the Army parts list. Items 9 and 11 look like the mainspring cap and its retaining pin in the drawing; check the Army manual if a number seems off."},
+"1911-patent-fig4":{f:"img/1911-patent-fig4.png",w:1200,h:685,t:"Browning's 1911 patent, slide open",pat:1,c:"US patent 984,519 (John M. Browning, filed 1910, granted 14 February 1911), Fig. 4: the pistol cut lengthwise with the slide back. You can see the barrel link and slide stop pin under the chamber, the compressed recoil spring, the cocked hammer, and the grip safety, sear spring and mainspring in the back of the grip. Production pistols differ in detail from the patent.",by:"John M. Browning",lic:"US patent drawing, not under copyright",src:"https://patents.google.com/patent/US984519",ch:"Cropped and turned upright. Muzzle to the left."},
+"336-patent-1893":{f:"img/336-patent-1893.png",w:1200,h:897,t:"Marlin's 1893 action patent, closed and open",pat:1,c:"US patent 502,489 (Lewis L. Hepburn for Marlin, 1 August 1893). Fig. 2 (top) is locked; Fig. 3 (bottom) has the lever down and the bolt open. B breech bolt, C barrel, D locking bolt, E carrier, F frame, H hammer, L lever, M magazine, S stock, T trigger, 10 and 11 the front and rear halves of the firing pin. The patent says that when the lever pulls the locking bolt down, the rear firing pin half drops so a hammer blow can't reach the front half. Wikipedia describes the 336 as a direct development of the Model 1893; the 336 has a round bolt and other changes, so use this to see how the lever, locking bolt, carrier and two-part firing pin relate, not for exact parts.",by:"Lewis L. Hepburn, for the Marlin Fire Arms Company",lic:"US patent drawing, not under copyright",src:"https://patents.google.com/patent/US502489",ch:"Cropped and turned so the muzzle points right."},
+"1022-patent-fig2":{f:"img/1022-patent-fig2.png",w:685,h:935,t:"Ruger's rotary magazine patent, cross-section",pat:1,c:"US patent 3,239,959 (Harry H. Sefried II and Douglas S. McClenahan for Sturm, Ruger, 1966), Fig. 2: looking forward through the magazine seated in the receiver. Ten cartridges sit in the pockets of the rotor; the torsion spring (40) turns the rotor and pushes the next cartridge up against the feed lips (25 and 26) under the bolt. 12 is the pin the rotor turns on. The patent doesn't name the 10/22, but it describes a ten-round rotary .22 magazine like the 10/22's, and Wikipedia lists Ruger and Sefried as the rifle's designers.",by:"Harry H. Sefried II and Douglas S. McClenahan, for Sturm, Ruger and Company",lic:"US patent drawing, not under copyright",src:"https://patents.google.com/patent/US3239959A/en",ch:"Cropped and turned upright."},
+"1022-patent-fig6":{f:"img/1022-patent-fig6.png",w:1200,h:920,t:"Ruger's rotary magazine patent, taken apart",pat:1,c:"Same patent. Fig. 6 shows the magazine taken apart: the two shell halves (7 and 8), the rotor (38), the torsion spring (40), the pin and its head (12 to 15). Fig. 5 is the magazine assembled, and Fig. 7 shows how each rim sits ahead of the next so rims don't lock together. Production magazines differ in detail.",by:"Harry H. Sefried II and Douglas S. McClenahan, for Sturm, Ruger and Company",lic:"US patent drawing, not under copyright",src:"https://patents.google.com/patent/US3239959A/en",ch:"Cropped and turned upright."},
+"1022-patent-fig1":{f:"img/1022-patent-fig1.png",w:1200,h:800,t:"Ruger's rotary magazine patent, side section",pat:1,c:"Same patent, Fig. 1: the magazine (M) seated in the receiver, cut lengthwise, with the barrel (2) to the left and the stock (3) below. The spring latch and its finger release sit at the back of the magazine. Production rifles differ in detail.",by:"Harry H. Sefried II and Douglas S. McClenahan, for Sturm, Ruger and Company",lic:"US patent drawing, not under copyright",src:"https://patents.google.com/patent/US3239959A/en",ch:"Cropped and turned upright. Muzzle to the left."}
+});
+PHG["1911"]=["1911-exploded","1911-slide-group","1911-frame-group","1911-section","1911-patent-fig4","1911-fieldstrip"];
+PHG["1022"]=["1022-patent-fig2","1022-patent-fig6","1022-patent-fig1","1022-photo"];
+PHG["336"]=["336-patent-1893","336-photo"];
+PHG["870"]=["870-patent-fig1","870-patent-fig3","870-photo"];
+PHG["mk1"]=["mk1-patent-fig1","mk1-patent-fig6","mk1-photo"];
+PHNOTE["336"]="No free exploded view of the 336 turned up. The patent drawing above is for the Model 1893 it grew from.";
+PHNOTE["1022"]="No free exploded view of the whole 10/22 turned up; the patent drawings cover the magazine only.";
+PHNOTE["870"]="No free exploded view of the 870 turned up; the Remington patent drawings are the closest.";
+PHNOTE["mk1"]="No free exploded view of the Mark I turned up; Ruger's own patent drawings are the closest.";
+PHNOTE["74"]="No free drawing or photo of the Winchester 74 turned up whose license I could confirm. Patents filed in 1939 by Western Cartridge Company engineers show .22 autoloaders with tube magazines in the buttstock, but none names the Model 74, so I left them out.";
+PHNOTE["sc"]="No free drawing of the Snake Charmer turned up. I found no patent for it, and the only picture I found came from a 1978 advertisement whose license couldn't be confirmed.";
+PHNOTE["1911"]="These are drawings of the Army M1911A1. A Kimber has the same basic layout, but some Kimber models add a firing pin safety and other parts these drawings don't show.";
+
 /* ================= Guns ================= */
 const GUNS=[
  {id:"1911",name:"1911",kicker:"Kimber 1911 · .45 ACP pistol",D:D1911,FC:FC1911,FIG:FIG1911,hero:"parts",
@@ -1479,12 +1503,12 @@ function setGun(id){
  $("gunName").textContent=g.name+" troubleshooting";$("kicker").textContent=g.kicker;$("which").textContent=g.name;
  $("thin").hidden=!g.thin;$("thin").textContent=g.thin||"";
  $("q").placeholder=g.ph;$("hint").textContent=g.hint;$("clearText").innerHTML=g.clear;$("fcIntro").textContent=g.fcIntro;
- $("foot").innerHTML=`<p>${g.foot}</p><p>A bench reference, not a substitute for the maker's manual or a qualified gunsmith. Version 3, December 2026.</p>`;
+ $("foot").innerHTML=`<p>${g.foot}</p><p>A bench reference, not a substitute for the maker's manual or a qualified gunsmith. Version 4, December 2026.</p>`;
  $("heroFig").innerHTML=g.FIG[g.hero].s();
  $("fc").innerHTML=g.FC.map(([h,p,s,f])=>`<li><h3>${h}</h3><p>${p} ${tags(s)}</p>${f?`<p class="flag">${f}</p>`:""}</li>`).join("");
  $("figs").innerHTML=Object.keys(g.FIG).map(k=>`<div><h3>${g.FIG[k].t}</h3>${figHTML(k)}</div>`).join("");
  const ph=PHG[g.id]||[];
- $("photos").innerHTML=ph.map(k=>{const v=PH[k];return`<div><h3>${v.t}</h3><figure><a href="${v.f}" target="_blank" rel="noopener"><img src="${v.f}" width="${v.w}" height="${v.h}" loading="lazy" alt="${v.t}"></a><figcaption>${v.c}</figcaption><p class="credit">By ${v.by}. ${v.lu?`<a href="${v.lu}" target="_blank" rel="noopener">${v.lic}</a>`:v.lic}. ${v.ch} <a href="${v.src}" target="_blank" rel="noopener">Source</a></p></figure></div>`}).join("")+(PHNOTE[g.id]?`<p class="flag">${PHNOTE[g.id]}</p>`:"");
+ $("photos").innerHTML=ph.map(k=>{const v=PH[k];return`<div><h3>${v.t}</h3><figure><a href="${v.f}" target="_blank" rel="noopener"><img src="${v.f}" width="${v.w}" height="${v.h}" loading="lazy" alt="${v.t}"></a><figcaption>${v.c}</figcaption>${v.k?`<div class="key">${v.k.map(([n,t])=>`<span><b>${n}</b> ${t}</span>`).join("")}</div>${v.kn?`<p class="credit">${v.kn}</p>`:""}`:""}<p class="credit">By ${v.by}. ${v.lu?`<a href="${v.lu}" target="_blank" rel="noopener">${v.lic}</a>`:v.lic}. ${v.ch} <a href="${v.src}" target="_blank" rel="noopener">Source</a></p></figure></div>`}).join("")+(PHNOTE[g.id]?`<p class="flag">${PHNOTE[g.id]}</p>`:"");
  const mn=MAN[g.id]||[];
  $("manuals").innerHTML=`<div class="manual"><h3>Maker's manual</h3>${mn.map(([t,u])=>`<p><a href="${u}" target="_blank" rel="noopener">${t}</a></p>`).join("")}${MANNOTE[g.id]?`<p class="${mn.length?"":"flag"}">${MANNOTE[g.id]}</p>`:""}<p>Read the manual's own safety and unloading steps before working on the gun. Where it and this page disagree, the manual wins.</p></div>`;
  $("srcs").innerHTML=gunSrc(g).map(k=>{const v=S[k];return`<div class="src" id="src-${k}"><h3><span class="key">${k==="SP"?"Shop practice":k==="KUHN"?"Kuhnhausen":k}</span>${v.t}</h3><p>${v.d}</p>${v.n?`<p class="flag">${v.n}</p>`:""}${v.u?`<p><a href="${v.u}" target="_blank" rel="noopener">${v.u.replace(/^https:\/\//,"").slice(0,60)}${v.u.length>68?"…":""}</a></p>`:""}</div>`}).join("");
