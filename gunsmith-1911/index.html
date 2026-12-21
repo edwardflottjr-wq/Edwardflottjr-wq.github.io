@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="1911 Ref">
-<title>1911 troubleshooting</title>
-<meta name="claude:search" content="A searchable bench reference for diagnosing 1911 pistol malfunctions. Type a symptom such as stovepipe, failure to feed or light strike and get ordered checks, likely causes, parts involved, fixes and safety notes, each tagged with its source. Includes a safety function check and original line diagrams of the parts, extractor, feed ramp, fire control group and magazine lips. A gunsmithing troubleshooting guide and malfunction chart.">
+<meta name="apple-mobile-web-app-title" content="Gun Ref">
+<title>Gun troubleshooting</title>
+<meta name="claude:search" content="A searchable bench reference for diagnosing malfunctions in seven firearms: a 1911 pistol, Remington 870 shotgun, Marlin 336 lever action, Ruger 10/22 rifle, Ruger Mark I pistol, Winchester Model 74 rifle and Snake Charmer .410 shotgun. Pick a gun, type a symptom such as stovepipe, failure to feed or light strike and get ordered checks, likely causes, parts involved, fixes and safety notes, each tagged with its source. Each gun has a safety function check and original line diagrams. A gunsmithing troubleshooting guide and malfunction chart.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -23,10 +23,17 @@ a{color:inherit}
 pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 18px}
 header.top{background:var(--park);color:var(--parkink)}
-header .wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding-top:26px;padding-bottom:22px}
-@media(min-width:900px){header .wrap{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:center;padding-top:34px;padding-bottom:30px}}
+.gunbar{border-bottom:1px solid #ffffff22}
+.gunbar .wrap{display:flex;gap:6px;overflow-x:auto;padding-top:10px;padding-bottom:10px;align-items:center;scrollbar-width:thin}
+.gunbar .lab{flex:none;font-size:13px;color:#c3cabd;margin-right:4px;text-transform:uppercase;letter-spacing:.06em}
+.gun{flex:none;font:inherit;font-size:15px;font-weight:600;min-height:40px;padding:6px 14px;border-radius:8px;border:1px solid #8f9a89;background:transparent;color:var(--parkink);cursor:pointer;white-space:nowrap}
+.gun[aria-pressed=true]{background:#eef0ea;border-color:#eef0ea;color:#1d211c}
+header .main{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding-top:22px;padding-bottom:22px}
+@media(min-width:900px){header .main{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:center;padding-top:30px;padding-bottom:30px}}
 h1{font-size:clamp(34px,6vw,52px);font-weight:700}
+.kicker{font-size:14px;color:#d8ad48;font-weight:600;margin:0 0 4px;letter-spacing:.04em;text-transform:uppercase}
 .lede{margin:8px 0 16px;color:#d5dacf;max-width:34em}
+.thin{margin:-6px 0 14px;font-size:14px;color:#f3d79a;max-width:36em}
 .searchbox{position:relative}
 #q{width:100%;font:inherit;font-size:18px;padding:14px 44px 14px 16px;border-radius:10px;border:2px solid transparent;background:#fff;color:#16191a}
 #q:focus{outline:none;border-color:var(--brass);box-shadow:0 0 0 3px #d8ad4855}
@@ -34,7 +41,7 @@ h1{font-size:clamp(34px,6vw,52px);font-weight:700}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .chip{font:inherit;font-size:15px;min-height:40px;padding:6px 14px;border-radius:20px;border:1px solid #8f9a89;background:transparent;color:var(--parkink);cursor:pointer}
 .chip[aria-pressed=true]{background:#d8ad48;border-color:#d8ad48;color:#1d1a10;font-weight:600}
-.chip:focus-visible,.tabs a:focus-visible,summary:focus-visible,.pl:focus-visible,button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+.chip:focus-visible,.gun:focus-visible,.tabs a:focus-visible,summary:focus-visible,.pl:focus-visible,button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
 .hero{color:#e8ece2}
 .hero svg{width:100%;min-width:640px;height:auto;display:block}
 .hint{font-size:13px;color:#c3cabd;margin:4px 0 0}
@@ -43,9 +50,10 @@ h1{font-size:clamp(34px,6vw,52px);font-weight:700}
 .clear{background:var(--brassbg);border-bottom:1px solid var(--line)}
 .clear p{margin:0;padding:10px 0;font-size:15px}
 nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
-nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto}
+nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto;align-items:center}
 .tabs a{flex:none;text-decoration:none;padding:14px 12px;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;min-height:44px}
 .tabs a[aria-current=page]{color:var(--ink);border-color:var(--brass)}
+.tabs .which{margin-left:auto;flex:none;font-size:14px;color:var(--muted);padding-left:12px;white-space:nowrap}
 main{padding:22px 0 60px}
 .view[hidden]{display:none}
 .count{color:var(--muted);margin:0 0 12px;font-size:15px}
@@ -74,6 +82,7 @@ figure svg{width:100%;min-width:520px;height:auto;display:block}
 figcaption{font-size:14px;color:var(--muted);margin-top:8px}
 .srcline{font-size:14px;color:var(--muted);margin-top:16px;padding-top:10px;border-top:1px dashed var(--line)}
 .none{padding:24px;border:1px dashed var(--line);border-radius:12px;color:var(--muted)}
+.none button{font:inherit;font-weight:600;margin:8px 8px 0 0;min-height:40px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
 .steps{counter-reset:s;list-style:none;padding:0;max-width:820px}
 .steps li{counter-increment:s;position:relative;padding:14px 16px 14px 62px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px}
 .steps li::before{content:counter(s);position:absolute;left:16px;top:12px;width:32px;height:32px;border-radius:50%;background:var(--park);color:var(--parkink);display:grid;place-items:center;font-family:"Barlow Condensed";font-weight:700;font-size:19px}
@@ -86,17 +95,30 @@ figcaption{font-size:14px;color:var(--muted);margin-top:8px}
 .figs{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 @media(min-width:900px){.figs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .figs h3{font-size:22px;font-weight:600}
+.photohead{margin-top:32px}
+.photos{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media(min-width:900px){.photos{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.photos h3{font-size:22px;font-weight:600}
+.photos figure{padding:10px}
+.photos img{display:block;width:100%;height:auto;border-radius:6px;background:#fff}
+.photos .credit{font-size:13px;color:var(--muted);margin-top:6px}
+.photos .credit a{color:inherit}
+.manual{border:1px solid var(--brass);background:var(--brassbg);border-radius:12px;padding:14px 16px;margin-bottom:16px;max-width:860px}
+.manual h3{font-size:20px;font-weight:600;margin-bottom:4px}
+.manual p{margin:4px 0}
 .src{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;max-width:860px}
 .src.hl{border-color:var(--brass);box-shadow:0 0 0 2px var(--brass)}
 .src h3{font-size:20px;font-weight:600;margin-bottom:4px}
 .src p{margin:4px 0;font-size:15px}
 .src .key{display:inline-block;font-weight:700;color:var(--brass);margin-right:6px}
 footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px;padding:18px 0 40px}
+footer p{margin:0 0 8px;max-width:60em}
 svg .s{stroke:currentColor;fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 svg .f{fill:currentColor;fill-opacity:.12;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 svg .h{stroke:currentColor;fill:none;stroke-width:1.5;stroke-dasharray:5 4;opacity:.75}
 svg .ld{stroke:currentColor;stroke-width:1;opacity:.55;fill:none}
 svg .acc{stroke:var(--brass);fill:none;stroke-width:2.5}
+svg .bad{stroke:var(--warn);fill:none;stroke-width:2.5}
 svg text{font-family:"Barlow Condensed",sans-serif;font-size:17px;fill:currentColor}
 svg text.sm{font-size:15px;opacity:.8}
 .hero svg .acc{stroke:#d8ad48}
@@ -106,25 +128,29 @@ svg text.sm{font-size:15px;opacity:.8}
 </head>
 <body>
 <header class="top">
- <div class="wrap">
+ <div class="gunbar"><div class="wrap" id="guns" role="group" aria-label="Pick a firearm"><span class="lab">Firearm</span></div></div>
+ <div class="wrap main">
   <div>
-   <h1>1911 troubleshooting</h1>
-   <p class="lede">Type what the pistol is doing. You get the checks to run in order, the likely causes, the parts involved and the fixes, each tagged with where it comes from.</p>
-   <div class="searchbox"><input id="q" type="search" placeholder="Try stovepipe, click no bang, won't lock back" aria-label="Search symptoms" autocomplete="off" enterkeyhint="search"><button id="clr" aria-label="Clear search">×</button></div>
+   <p class="kicker" id="kicker"></p>
+   <h1 id="gunName"></h1>
+   <p class="lede">Type what the gun is doing. You get the checks to run in order, the likely causes, the parts involved and the fixes, each tagged with where it comes from.</p>
+   <p class="thin" id="thin" hidden></p>
+   <div class="searchbox"><input id="q" type="search" placeholder="" aria-label="Search symptoms" autocomplete="off" enterkeyhint="search"><button id="clr" aria-label="Clear search">×</button></div>
    <div class="chips" id="cats"></div>
   </div>
   <div class="hero">
    <div class="scroll" id="heroFig"></div>
-   <p class="hint">Tap a part name to search for it. Original drawing, left side, not to scale.</p>
+   <p class="hint" id="hint"></p>
   </div>
  </div>
 </header>
-<div class="clear"><div class="wrap"><p><b>Before any check:</b> magazine out, lock the slide back, look and feel that the chamber is empty. Keep live ammunition off the bench and use dummy rounds for tests.</p></div></div>
+<div class="clear"><div class="wrap"><p id="clearText"></p></div></div>
 <nav class="tabs" aria-label="Sections"><div class="wrap">
  <a href="#symptoms" data-v="symptoms">Symptoms</a>
  <a href="#function-check" data-v="function-check">Function check</a>
  <a href="#diagrams" data-v="diagrams">Diagrams</a>
  <a href="#sources" data-v="sources">Sources</a>
+ <span class="which" id="which"></span>
 </div></nav>
 <main class="wrap">
  <section class="view" id="v-symptoms">
@@ -132,20 +158,22 @@ svg text.sm{font-size:15px;opacity:.8}
   <div id="list"></div>
  </section>
  <section class="view" id="v-function-check" hidden>
-  <div class="viewhead"><h2>Safety function check</h2><p>The Army's checks for the M1911A1, in the order a bench check usually runs. Do all of them with an empty pistol after any repair, and before handing a gun back.</p></div>
+  <div class="viewhead"><h2>Safety function check</h2><p id="fcIntro"></p></div>
   <ol class="steps" id="fc"></ol>
  </section>
  <section class="view" id="v-diagrams" hidden>
   <div class="viewhead"><h2>Diagrams</h2><p>Original line drawings made for this page. They show how parts relate, not exact dimensions. Swipe sideways on a phone if a drawing is wider than the screen.</p></div>
   <div class="figs" id="figs"></div>
+  <div class="viewhead photohead"><h2>Photos and period drawings</h2><p>Free images from Wikimedia Commons and US patents. Each one shows who made it and its license; tap the source link to see the original file. Patent drawings show the design as filed, which can differ in detail from production guns.</p></div>
+  <div class="photos" id="photos"></div>
  </section>
  <section class="view" id="v-sources" hidden>
-  <div class="viewhead"><h2>Sources</h2><p>Each line in an entry carries a tag that points here. A dashed <span class="tag sp">Shop practice</span> tag means common gunsmithing practice that I could not tie to one of these sources, so treat it as a lead to check against a shop manual.</p></div>
+  <div class="viewhead"><h2>Sources</h2><p>Each line in an entry carries a tag that points here. A dashed <span class="tag sp">Shop practice</span> tag means common gunsmithing practice that I could not tie to one of these sources, so treat it as a lead to check against a shop manual. This list shows the sources for the gun you picked.</p></div>
+  <div id="manuals"></div>
   <div id="srcs"></div>
  </section>
 </main>
-<footer><div class="wrap">This page covers a standard GI-pattern 1911 (5 inch, .45 ACP, internal extractor). Series 80 firing pin safeties, Swartz safeties, external extractors, short slides and other calibers change some checks, so the maker's manual for the specific pistol comes first. Version 1, December 2026.</div></footer>
-
+<footer><div class="wrap" id="foot"></div></footer>
 <script>
 {
 const S={
@@ -157,15 +185,29 @@ const S={
  AR:{t:"\"Tuning the M1911 for Reliability\"",d:"American Rifleman (NRA), 9 June 2011. Feed ramp gap and angles, magazines, extractor, ejector, recoil spring.",u:"https://www.americanrifleman.org/articles/2011/6/9/tuning-the-m1911-for-reliability",n:"The page names no author. The writer describes gunsmithing at Behlert Precision."},
  WOLFF:{t:"Wolff Gunsprings, Colt 1911 Government spring chart",d:"Factory standard weights for the 5 inch .45 ACP: 16 lb recoil spring, 23 lb mainspring.",u:"https://www.gunsprings.com/COLT/1911+GOV'T+PISTOL/cID1/mID1/dID1"},
  KUHN:{t:"Jerry Kuhnhausen, The Colt .45 Automatic: A Shop Manual, Volume 1",d:"Heritage Gun Books. The standard bench reference for 1911 fitting dimensions and procedures.",u:"https://www.brownells.com/gear/books-videos/books/colt-45-auto-shop-manual--10th-edition/",n:"Listed as the book to check fitting work against. I did not read it for this page, so no entry cites it for a number."},
- SP:{t:"Shop practice",d:"Common gunsmithing practice that I could not tie to one of the sources above.",n:"Treat these lines as leads and confirm them in a shop manual such as Kuhnhausen before relying on them."}
+ SP:{t:"Shop practice",d:"Common gunsmithing practice that I could not tie to one of the sources listed for this gun.",n:"Treat these lines as leads and confirm them in a shop manual or the maker's manual for the gun before relying on them."}
+,
+ REM:{t:"RemArms Owner's Manual (Instruction Book) for Model 870 and 870 Super Magnum Pump Action Shotguns",d:"Form RD 7058, revision 0426. Loading past the shell latch, opening the action with the action bar lock, cleaning, chamber length and trigger plate reassembly.",u:"https://www.remarms.com/sites/default/files/2026%20Revised%20OMs/870%20Manual%20RD7058%20(REV%200426).pdf",n:"Read through a text summary of the PDF, not the printed pages. An older Remington printing (RD 7058 Rev. Orig. 601, hosted by Brownells) adds that a shell that slides back over the carrier is cleared by opening the action forcefully or removing the trigger plate assembly."},
+ AR870:{t:"\"The Remington 870: A Look Back\"",d:"American Rifleman (NRA), 8 February 2016. Twin action bars, the shell latch tie-up on older 870s and the Flex-Tab carrier from about 1980.",u:"https://www.americanrifleman.org/articles/2016/2/8/a-look-back-at-the-remington-870-shotgun",n:"The page shows no author."},
+ BRSL:{t:"Brownells, Remington 870/1100 Shell Latch Staker instructions",d:"Brownells, Inc., revision 1217r (2017). When a shell latch needs restaking and how to stake it.",u:"https://feeds.brownells.com/userdocs/learn/076-200-187_Remington_870_1100_Shell_Latch_Staker.pdf"},
+ TM285:{t:"TM 9-285, Shotguns, All Types",d:"War Department technical manual. Troubleshooting tables for the Winchester M97 and M12 slide-action shotguns. Public domain.",u:"https://archive.org/download/MManuals/UsArmyVietnamShotgunsAllTypes1967_text.pdf",n:"This manual does not cover the 870. It is cited only for general pump-gun faults that apply to any slide action, such as a broken shell stop letting two shells out. The scan I read shows no date; another copy is catalogued as 1942."},
+ MAR:{t:"Marlin Centerfire Lever Action Rifles Owner's Manual, Models 336, 444 and 1895",d:"Marlin Firearms Co., North Haven, CT, July 2008 (printing 4851010-01). Hammer block safety, half cock, loading port, working the lever, misfires, cleaning, ejector and bolt reassembly.",u:"https://www.marlinfirearms.com/assets/pdfs/manual_336_444_1895_20201222.pdf",n:"Read through a text summary of the PDF. Rifles made before the hammer block safety was added have no safety button, so the safety lines don't apply to them."},
+ LGC:{t:"\"Marlin jam\" discussion, Lever Guns Community how-to archive",d:"Forum replies dated 28 March 2006 on a carrier that lets a second cartridge start out of the magazine.",u:"https://onesticky.levergunscommunity.org/how_to/marlin_jam.html",n:"A forum post, not a manual. The writer hedges the cause with \"I think\", so treat the carrier groove theory as a lead to check."},
+ RUG:{t:"Ruger Instruction Manual for the 10/22 Autoloading Rifle",d:"Sturm, Ruger & Co., PM1269, printed November 2026. Ammunition, clearing malfunctions, minimizing malfunctions, the rotor tension test, cleaning and the function check on pages 37 and 38.",u:"https://ruger-docs.s3.amazonaws.com/_manuals/Ruger_1022.pdf",n:"This printing covers rifles with serial numbers 0031-00000 and up. Older 10/22s can have a different safety and bolt lock, so check Ruger.com/Manuals for the manual that matches the serial number."},
+ RUGMK2:{t:"Ruger Instruction Manual for Mark II .22 Long Rifle Autoloading Pistols",d:"Sturm, Ruger & Co., printing code AP & KAP 5/99. Reassembly of the mainspring housing and hammer strut, the reassembly check and magazine notes.",u:"https://archive.org/download/MManuals/RugerMarkIiAutoloadingPistols_text.pdf",n:"This manual is for the Mark II, not the Mark I. I use it only for the mainspring housing and hammer strut steps, which TFB describes as the same process for the Mark I, II and III. Read from an OCR scan."},
+ TFB:{t:"Doug E, \"TFB Field Strip: Ruger Standard Pistols, Mk I, Mk II and Mk III\"",d:"The Firearm Blog, 4 February 2020. Field stripping, with the check that the hammer is fully forward and the strut lines up with the housing recess.",u:"https://cdn-fastly.thefirearmblog.com/blog/2020/02/04/tfb-field-strip-ruger-mk-iii"},
+ ARRUG:{t:"\"Bill Ruger's .22 Pistol\"",d:"American Rifleman (NRA), 27 September 2019. The Standard and Mark I run ended in December 1981; the Mark II added a bolt hold-open.",u:"https://www.americanrifleman.org/articles/2019/9/27/bill-ruger-s-22-pistol/",n:"The page shows no author."},
+ TFL:{t:"\"Bolt hold open on MKI\", The Firing Line forum",d:"Forum thread on how a Mark I holds its bolt open.",u:"https://purple.thefiringline.com/threads/bolt-hold-open-on-mki.170976",n:"A forum thread, not a manual. I use it only for the point that the Mark I has no automatic hold-open and is held open by hand with the safety."},
+ SSUSA74:{t:"Art Merrill, \"The Clandestine British Service of Winchester's Model 74\"",d:"NRA Shooting Sports USA, 10 July 2023. Production 1939 to 1955, the buttstock magazine, no bolt hold-open, the safety and bolt problem, bolt removal and dry fire cautions.",u:"https://www.ssusa.org/content/the-clandestine-british-service-of-winchester-s-model-74"},
+ TCB74:{t:"Tin Can Bandit blog, \"Featured gun: Winchester Model 74\"",d:"13 July 2016. Bolt stop at the rear of the receiver and loading the buttstock magazine.",u:"https://tincanbandit.blogspot.com/2016/07/featured-gun-winchester-model-74.html",n:"A hobbyist blog. Its bolt stop description reads differently from the NRA article, so go by the Winchester instructions if you have them."},
+ WIKISC:{t:"Wikipedia, \"Snake Charmer (shotgun)\"",d:"Makers (H. Koon from 1978, then Sporting Arms Mfg. of Littlefield, Texas, later others), stainless barreled action, plastic stock that holds four spare shells, and the hammer block safety added on the Snake Charmer II.",u:"https://en.wikipedia.org/wiki/Snake_Charmer_(shotgun)",n:"An encyclopedia summary. Its maker history cites Field & Stream (1979) and Popular Science (1978); the safety claim has no citation of its own."},
+ TCBSC:{t:"Tin Can Bandit blog, \"Featured gun: Snake Charmer shotgun\"",d:"5 October 2017. Barrel release at the front of the trigger guard, an extractor that lifts the hull, the hammer block safety dial on the Snake Charmer II, and a heavy trigger.",u:"https://tincanbandit.blogspot.com/2017/10/featured-gun-snake-charmer-shotgun.html",n:"A hobbyist blog describing one Snake Charmer II. I found no maker's manual online."}
 };
-const tag=k=>k==="SP"?`<a class="tag sp" href="#src-SP">Shop practice</a>`:`<a class="tag" href="#src-${k}">${k==="KUHN"?"Kuhnhausen":k}</a>`;
-const tags=a=>a.map(tag).join("");
+const lbl=(x,y,t,q,a)=>q?`<g class="pl" tabindex="0" role="button" data-q="${q}" aria-label="Search ${t}"><text x="${x}" y="${y}" text-anchor="${a||"middle"}">${t}</text></g>`:`<text x="${x}" y="${y}" text-anchor="${a||"middle"}">${t}</text>`;
+const ln=(x1,y1,x2,y2)=>`<path class="ld" d="M${x1} ${y1}L${x2} ${y2}"/>`;
+const coil=(x1,x2,y,h,n)=>{let d=`M${x1} ${y}`;const w=(x2-x1)/n;for(let i=0;i<n;i++)d+=`L${x1+w*i+w/2} ${y+(i%2?h:-h)}`;return d+`L${x2} ${y}`};
 
-const CATS=["All","Feeding","Firing","Extraction and ejection","Safeties","Magazine","Accuracy"];
-
-/* Each item: [text, [sources]] */
-const D=[
+const D1911=[
 {id:"failure-to-feed",n:"Failure to feed",cat:"Feeding",what:"The round stops on the feed ramp or nose-dives below the chamber, and the slide stays open.",aka:"ftf jam nose dive nosedive won't feed wont feed round stuck ramp bullet hits ramp hollow point feeding",
  warn:["Take the magazine out first, then clear the round. Never pry a live round out with the muzzle pointed at anyone.",["FM","SP"]],
  checks:[
@@ -343,7 +385,7 @@ const D=[
  fig:["parts"]}
 ];
 
-const FC=[
+const FC1911=[
  ["Clear the pistol","Take the magazine out first, then lock the slide back and check the chamber.",["FM","SP"]],
  ["Thumb safety","Cock the hammer and push the safety up. Squeeze the trigger. The hammer must not fall.",["FM","TM"]],
  ["Grip safety","Cock the hammer. Don't press the grip safety. Point the pistol down and squeeze. The hammer must not fall, and the grip safety must not press in under its own weight.",["FM","TM"]],
@@ -354,13 +396,9 @@ const FC=[
  ["Extractor","Push the extractor side to side at the ejection port. Any side play means weak tension. Then run the tension test under Failure to extract.",["TM","BOYD","WILSON"]]
 ];
 
-/* ---------- Diagrams (original drawings) ---------- */
-const lbl=(x,y,t,q,a)=>q?`<g class="pl" tabindex="0" role="button" data-q="${q}" aria-label="Search ${t}"><text x="${x}" y="${y}" text-anchor="${a||"middle"}">${t}</text></g>`:`<text x="${x}" y="${y}" text-anchor="${a||"middle"}">${t}</text>`;
-const ln=(x1,y1,x2,y2)=>`<path class="ld" d="M${x1} ${y1}L${x2} ${y2}"/>`;
-const coil=(x1,x2,y,h,n)=>{let d=`M${x1} ${y}`;const w=(x2-x1)/n;for(let i=0;i<n;i++)d+=`L${x1+w*i+w/2} ${y+(i%2?h:-h)}`;return d+`L${x2} ${y}`};
-const FIG={
-parts:{t:"Parts layout",c:"Left side of a GI-pattern 1911, muzzle to the right. Dashed lines are parts hidden inside the slide or frame.",
- s:()=>`<svg viewBox="-100 0 880 400" role="img" aria-label="1911 left side with parts labeled">
+const FIG1911={
+parts:{t:"Parts layout",c:"Schematic side view of a GI-pattern 1911, muzzle to the right, with controls from both sides drawn in. Dashed lines are parts hidden inside the slide or frame.",
+ s:()=>`<svg viewBox="-100 0 880 400" role="img" aria-label="1911 side view with parts labeled">
  <path class="f" d="M70 70L560 70L568 78L568 124L70 124L62 116L62 78Z"/>
  ${[82,88,94,100,106,112,118,124].map(x=>`<path class="s" d="M${x} 78L${x} 116" style="stroke-width:1.5"/>`).join("")}
  <rect class="s" x="80" y="58" width="22" height="12"/><rect class="s" x="545" y="61" width="8" height="9"/>
@@ -479,11 +517,942 @@ maglips:{t:"Magazine feed lips",c:"Looking at the back of the magazine. Good lip
  </svg>`}
 };
 
+/* ================= Remington 870 ================= */
+const D870=[
+{id:"870-shell-under-carrier",n:"Shell slid back over the carrier",cat:"Feeding",what:"A shell comes out of the magazine early and wedges between the carrier and the bolt. The fore-end won't move.",aka:"jam action locked up tied up shuck under shell under carrier lifter shell latch loading flex tab won't pump wont pump stuck fore-end",
+ warn:["Put the safety on and keep the muzzle in a safe direction. A live shell may be in the chamber behind the jam.",["REM","SP"]],
+ checks:[
+  ["<b>Loading.</b> When loading, each shell's rim has to snap past the shell latch. One pushed in only partway can slide back over the carrier.",["REM"]],
+  ["<b>Carrier type.</b> Older 870s could tie up this way when a shell didn't engage the latch. The Flex-Tab carrier, from about 1980, was Remington's answer. Look at the carrier for the two flexible tabs at its front.",["AR870"]],
+  ["<b>Shell latches tight?</b> Empty gun, trigger plate out. Each latch should sit firmly in its recess. A latch that wiggles has lost its staking.",["BRSL","SP"]],
+  ["<b>Latch tips.</b> Look for a rounded or chipped tip where it holds the shell rim.",["SP"]],
+  ["<b>Magazine spring and follower.</b> A weak spring or a sticking follower lets shells move unevenly.",["SP"]]],
+ causes:[["Shell not pushed fully past the latch when loading",["REM"]],["Older carrier without the Flex-Tab design",["AR870"]],["Loose shell latch that has lost its staking",["BRSL"]],["Worn or chipped latch tip",["SP"]]],
+ parts:["Shell latches","Carrier","Magazine spring","Follower"],
+ fixes:[["To clear it: safety on, then open the action forcefully, or remove the trigger plate assembly.",["REM"]],["Restake a loose latch with a staking tool, striking beside the original factory stake marks. Don't push metal into the action bar slot, and never pry a latch out.",["BRSL"]],["Fit a Flex-Tab carrier on an older gun. This is fitting work.",["AR870","SP"]],["Replace a worn latch, then stake it.",["BRSL","SP"]]],
+ fig:["latches"]},
+
+{id:"870-double-feed",n:"Two shells come out at once",cat:"Feeding",what:"Pumping the gun releases two shells from the magazine instead of one.",aka:"double feed two shells feed both shells released shell stop left shell latch",
+ warn:["Clear with the safety on and the muzzle safe. Keep fingers out of the loading port while the action is moving.",["SP"]],
+ checks:[
+  ["<b>Latches first.</b> Both shell latches tight in the receiver and their tips not worn. A loose latch is the usual cause.",["BRSL","SP"]],
+  ["<b>Dirt.</b> Look for grit or debris under the latches. The Army's pump-gun table lists foreign matter under the stops for this fault.",["TM285"]],
+  ["<b>Broken latch or spring.</b> The same table lists a broken shell stop or spring.",["TM285"]],
+  ["<b>Stroke.</b> Pump fully back and fully forward. A short or hesitant stroke can let a second shell start.",["SP"]]],
+ causes:[["Loose or worn shell latch",["BRSL","SP"]],["Dirt under a latch",["TM285"]],["Broken latch or spring",["TM285"]],["Short-stroking",["SP"]]],
+ parts:["Shell latches","Carrier","Action bars"],
+ fixes:[["Clean under the latches.",["TM285"]],["Restake or replace a latch.",["BRSL"]]],
+ fig:["latches"]},
+
+{id:"870-fail-extract",n:"Fired shell stays in the chamber",cat:"Extraction and ejection",what:"The fore-end comes back hard or not at all, or the empty hull stays in the chamber.",aka:"failure to extract fte stuck shell sticky chamber hull stuck extractor rust swollen steel shells hard to pump",
+ checks:[
+  ["<b>Chamber.</b> Clean it and look in with a light for rust, pitting or roughness. A rough chamber grabs the hull.",["SP"]],
+  ["<b>Shells.</b> Try another brand. Some cheap hulls swell and stick more.",["SP"]],
+  ["<b>Extractor.</b> Look at the hook for chips, and check that its plunger and spring push it back in firmly.",["TM285","SP"]],
+  ["<b>Bolt.</b> Clean the breech bolt as a unit.",["REM"]]],
+ causes:[["Dirty, rusty or rough chamber",["SP"]],["Shells that swell",["SP"]],["Broken or worn extractor, or weak extractor spring",["TM285"]]],
+ parts:["Barrel chamber","Extractor","Extractor plunger and spring","Breech bolt"],
+ fixes:[["Clean the chamber. Polishing a rough chamber is gunsmith work.",["SP"]],["Replace the extractor and its spring.",["TM285","SP"]]],
+ fig:["parts"]},
+
+{id:"870-fail-eject",n:"Empty hull not thrown clear",cat:"Extraction and ejection",what:"The empty dribbles out, falls back into the receiver or gets caught in the ejection port.",aka:"failure to eject ejection ejector spring hull falls back stovepipe short stroke",
+ checks:[
+  ["<b>Stroke.</b> Pump fully to the rear, briskly.",["SP"]],
+  ["<b>Ejector spring.</b> Look at the spring on the left inside of the receiver. A bent one can be straightened or replaced.",["AR870"]],
+  ["<b>Ejector.</b> Check that it is tight in the receiver.",["SP"]],
+  ["<b>Extractor.</b> A weak extractor lets the hull go too early.",["TM285"]]],
+ causes:[["Short-stroking",["SP"]],["Bent or broken ejector spring",["AR870"]],["Loose ejector",["SP"]],["Worn extractor",["TM285"]]],
+ parts:["Ejector","Ejector spring","Extractor"],
+ fixes:[["Straighten or replace the ejector spring.",["AR870","SP"]],["Re-fasten or replace a loose ejector. This is gunsmith work.",["SP"]],["Replace the extractor.",["TM285"]]],
+ fig:["parts"]},
+
+{id:"870-wont-open",n:"Action won't open",cat:"Action",what:"The fore-end won't come back to unload, even though the gun hasn't been fired.",aka:"won't open wont open action bar lock fore-end stuck slide release can't pump locked",
+ checks:[
+  ["<b>Action bar lock.</b> With the hammer cocked, the action stays locked. Push up on the action bar lock, then pull the fore-end back.",["REM"]],
+  ["<b>Stuck fired hull.</b> If it opens only partway, see Fired shell stays in the chamber.",["SP"]],
+  ["<b>Shell jam.</b> If it won't move at all, see Shell slid back over the carrier.",["REM"]],
+  ["<b>After cleaning.</b> On reassembly, the end of the action bar lock has to sit below the end of the left connector.",["REM"]]],
+ causes:[["Action bar lock not pressed",["REM"]],["Stuck hull",["SP"]],["Shell jammed under the bolt",["REM","AR870"]],["Trigger plate reassembled wrong",["REM"]]],
+ parts:["Action bar lock","Trigger plate","Action bars","Connectors"],
+ fixes:[["Press the action bar lock while pulling the fore-end back.",["REM"]],["Re-seat the trigger plate correctly.",["REM"]]],
+ fig:["parts"]},
+
+{id:"870-wont-fire",n:"Click, no bang",cat:"Firing",what:"The trigger releases and the gun doesn't fire, or the primer shows a light dent.",aka:"misfire light strike click no bang won't fire wont fire firing pin hammer spring primer dent",
+ warn:["Keep it pointed in a safe direction and wait before opening. Treat it as if it could still go off.",["REM"]],
+ checks:[
+  ["<b>Action fully closed.</b> The fore-end has to be all the way forward.",["REM"]],
+  ["<b>Safety.</b> Red band showing means off.",["REM"]],
+  ["<b>Read the primer.</b> No dent, light dent or off-center dent each point somewhere different.",["SP"]],
+  ["<b>Shells.</b> Try another brand.",["SP"]],
+  ["<b>Firing pin.</b> Broken tip, or a gummy channel from old oil.",["SP"]],
+  ["<b>Firing pin retractor spring.</b> A broken one lets the pin stick forward. The Army pump-gun tables list this for the M12.",["TM285","SP"]]],
+ causes:[["Action not fully closed",["REM"]],["Bad shells",["SP"]],["Gummed or broken firing pin",["SP"]],["Weak hammer spring",["SP"]]],
+ parts:["Firing pin","Firing pin retractor spring","Hammer","Hammer spring","Breech bolt"],
+ fixes:[["Clean the bolt and firing pin channel and oil lightly.",["REM","SP"]],["Replace the firing pin, its spring or the hammer spring.",["SP"]]],
+ fig:["parts"]},
+
+{id:"870-safety",n:"Safety problems",cat:"Safeties",what:"The safety doesn't block the trigger, slides too easily, or won't click into place.",aka:"safety cross bolt crossbolt red band detent won't stay safe",
+ warn:["Test only with an empty gun. If the trigger can release the hammer with the safety on, stop using the gun.",["SP"]],
+ checks:[
+  ["<b>Block test.</b> Empty gun, hammer cocked, safety on. Squeeze the trigger. The hammer must not fall.",["SP"]],
+  ["<b>Detent.</b> The safety should snap firmly into both positions.",["SP"]]],
+ causes:[["Worn safety or detent spring",["SP"]],["Aftermarket trigger work",["SP"]]],
+ parts:["Safety","Safety detent spring","Trigger plate"],
+ fixes:[["Replace the safety or detent spring. Send trigger plate work to a gunsmith or authorized service center.",["SP","REM"]]],
+ fig:["parts"],
+ note:"The owner's manual says never to pull the trigger with the safety on. That is about a loaded gun. The block test here is a common bench check on an empty gun."},
+
+{id:"870-magazine",n:"Shells stick in the magazine",cat:"Feeding",what:"Shells hang in the tube, feed slowly, or the last shell won't come out.",aka:"magazine tube follower spring dented tube magazine cap extension",
+ checks:[
+  ["<b>Tube.</b> Look and feel for dents.",["TM285"]],
+  ["<b>Spring and follower.</b> A corroded or bent follower, or a broken or kinked spring, holds shells up. Remove the spring retainer with eye protection and care.",["TM285","REM"]],
+  ["<b>Shell length.</b> Check the barrel's chamber marking and use shells no longer than it.",["REM"]]],
+ causes:[["Dented tube",["TM285"]],["Corroded or bent follower",["TM285"]],["Broken or kinked spring",["TM285"]]],
+ parts:["Magazine tube","Follower","Magazine spring","Spring retainer"],
+ fixes:[["Clean the tube, replace the spring or follower.",["TM285","SP"]],["A dented tube is gunsmith work.",["SP"]]],
+ fig:["parts"]},
+
+{id:"870-reassembly",n:"Won't go back together after cleaning",cat:"Action",what:"The trigger plate won't seat, or the action binds after reassembly.",aka:"reassembly trigger plate carrier won't go back together hammer snapped pins",
+ checks:[
+  ["<b>Hammer.</b> Don't let the hammer snap forward while the trigger plate is out.",["REM"]],
+  ["<b>Order.</b> Insert the trigger plate carrier first. Push the carrier up and hold the right shell latch down.",["REM"]],
+  ["<b>Action bar lock.</b> Its end goes below the end of the left connector.",["REM"]],
+  ["<b>Don't cycle it apart.</b> Don't pump the action or pull the trigger repeatedly with the barrel off.",["REM"]]],
+ causes:[["Hammer let fall with the plate out",["REM"]],["Carrier not lifted or latch not held down",["REM"]],["Action bar lock above the connector",["REM"]]],
+ parts:["Trigger plate","Carrier","Shell latches","Action bar lock","Connectors"],
+ fixes:[["Take the plate out and repeat the steps in order.",["REM"]]],
+ fig:["latches"]}
+];
+
+const FC870=[
+ ["Clear the gun","Safety on. Open the action and look and feel that the chamber and magazine are empty.",["REM"]],
+ ["Barrel marking","Check the gauge and chamber length stamped on the barrel. Never use longer shells.",["REM"]],
+ ["Safety","Hammer cocked, safety on, squeeze the trigger. The hammer must not fall. Safety off: red band shows.",["SP","REM"],"This is a common bench check on an empty gun. The manual itself only says never to pull the trigger with the safety on."],
+ ["Action bar lock","Close the action, which cocks the hammer. The fore-end must stay locked until you push up on the action bar lock.",["REM"]],
+ ["Hammer release only when closed","With the fore-end pulled back slightly, squeeze the trigger. The hammer must not fall until the action is fully closed.",["SP"],"Taken from the Army's check for the Winchester M12 pump, which says the trigger should not release the hammer until the bolt is fully locked. I found no factory version for the 870."],
+ ["Feed test with dummy shells","Load two or three dummy shells. Each pump should release one shell only, and the latches should hold the rest.",["SP","TM285"],"Adapted from the Army's M97 pump check, which says the second shell should not leave the magazine until the first is ejected."],
+ ["Extraction and ejection","Cycle dummy shells briskly. Each should be pulled out and thrown clear.",["SP"]]
+];
+
+const FIG870={
+parts:{t:"Parts layout",c:"Schematic side view of a Remington 870, muzzle to the right, with controls from both sides drawn in. Dashed lines are parts hidden inside the receiver. The ejection port is on the right side.",
+ s:()=>`<svg viewBox="-60 0 920 340" role="img" aria-label="Remington 870 side view with parts labeled">
+ <path class="f" d="M-40 150L150 128L210 128L210 196L170 196Q120 230 -40 262Z"/>
+ <path class="f" d="M210 110L370 110L370 190L210 190Z"/>
+ <rect class="f" x="370" y="114" width="480" height="18" rx="2"/>
+ <rect class="s" x="836" y="106" width="6" height="8"/>
+ <rect class="f" x="370" y="140" width="380" height="20" rx="2"/>
+ <rect class="f" x="750" y="138" width="22" height="24" rx="4"/>
+ <path class="f" d="M420 136L600 136Q612 136 612 148L612 168Q612 180 600 180L420 180Q408 180 408 168L408 148Q408 136 420 136Z"/>
+ ${[440,460,480,500,520,540,560,580].map(x=>`<path class="s" d="M${x} 144L${x} 172" style="stroke-width:1.2"/>`).join("")}
+ <path class="h" d="M240 172L430 172M240 178L430 178"/>
+ <rect class="h" x="250" y="122" width="110" height="26"/>
+ <path class="h" d="M226 150L246 132L254 140"/>
+ <path class="h" d="M262 176L352 176L346 186L268 186Z"/>
+ <path class="f" d="M214 190L336 190L336 200L320 200Q316 236 280 236L246 236Q222 236 218 210Z"/>
+ <path class="s" d="M266 200Q276 214 270 228" style="stroke-width:2.5"/>
+ <circle class="f" cx="300" cy="206" r="6"/>
+ <rect class="f" x="324" y="192" width="10" height="16" rx="2"/>
+ ${ln(306,40,306,120)}${lbl(306,32,"Breech bolt (inside)","bolt")}
+ ${ln(190,62,240,138)}${lbl(160,56,"Hammer (inside)","hammer")}
+ ${ln(450,62,450,114)}${lbl(470,56,"Barrel","chamber","start")}
+ ${ln(820,70,838,106)}${lbl(780,64,"Bead","sight","start")}
+ ${ln(680,214,680,160)}${lbl(680,232,"Magazine tube","magazine","middle")}
+ ${ln(790,200,762,162)}${lbl(796,214,"Cap","magazine","start")}
+ ${ln(510,214,510,180)}${lbl(510,250,"Fore-end","fore-end")}
+ ${ln(530,282,470,176)}${lbl(520,298,"Action bars (inside)","action bars","start")}
+ ${ln(300,286,306,186)}${lbl(260,302,"Shell latches and carrier (inside)","shell latch")}
+ ${ln(362,264,330,204)}${lbl(366,272,"Action bar lock","action bar lock","start")}
+ ${ln(236,262,270,222)}${lbl(150,276,"Trigger","trigger","middle")}
+ ${ln(-10,312,294,210)}${lbl(-50,326,"Safety (cross bolt, rear of guard)","safety","start")}
+ ${lbl(40,200,"Stock",0)}
+ </svg>`},
+latches:{t:"Shell latch and carrier",c:"Side section through the bottom of the receiver, schematic. The shell latch holds the next shell's rim at the mouth of the magazine. The carrier lifts one shell at a time up to the bolt. A shell that gets past the latch, shown in red, ends up between the carrier and the bolt and locks the action.",
+ s:()=>`<svg viewBox="0 0 640 300" role="img" aria-label="Shell latch holding a shell rim at the magazine mouth, with carrier and bolt">
+ <path class="s" d="M330 160L580 160M330 220L580 220" style="stroke-width:3"/>
+ <rect class="f" x="346" y="168" width="150" height="44" rx="6"/>
+ <rect class="f" x="338" y="164" width="10" height="52" rx="2"/>
+ <path class="h" d="M500 190L580 190"/>
+ <path class="f" d="M300 228L330 214L338 214L338 222L312 236Z"/>
+ <circle class="s" cx="304" cy="232" r="4"/>
+ <path class="acc" d="M330 214L338 214"/>
+ <path class="f" d="M110 196L300 182L304 194L112 210Z"/>
+ <circle class="s" cx="112" cy="203" r="5"/>
+ <rect class="f" x="70" y="70" width="230" height="46" rx="4"/>
+ <path class="ld" d="M300 93L330 93" style="stroke-dasharray:4 4"/>
+ <rect class="bad" x="128" y="128" width="150" height="40" rx="6" style="stroke-dasharray:6 4"/>
+ ${lbl(185,60,"Breech bolt")}
+ ${ln(440,258,420,212)}${lbl(460,274,"Next shell in the magazine")}
+ ${ln(260,276,310,236)}${lbl(220,292,"Shell latch, tip on the rim",0)}
+ ${ln(130,236,150,208)}${lbl(110,254,"Carrier",0)}
+ ${ln(352,138,280,144)}${lbl(356,132,"Shell that got past the latch",0,"start")}${lbl(356,150,"wedges here and locks the action",0,"start")}
+ ${lbl(530,238,"Magazine tube",0,"middle")}
+ </svg>`}
+};
+
+/* ================= Marlin 336 ================= */
+const D336=[
+{id:"336-carrier-jam",n:"Cartridge jams at the carrier",cat:"Feeding",what:"The lever stops partway. Often a second cartridge has started out of the magazine and is caught half on the carrier, half in the tube.",aka:"marlin jam carrier jam lifter two rounds double feed lever stuck halfway won't close wont close short stroke rocker",
+ warn:["Don't force the lever. Keep the muzzle safe; a round may be in or near the chamber.",["MAR"]],
+ checks:[
+  ["<b>Lever stroke.</b> Close the lever fully, then open it fully, every shot. Short strokes are a common way to start this jam.",["MAR"]],
+  ["<b>Clear it gently.</b> Lowering the lever further usually frees the carrier so the stuck round can be eased back with a wooden or plastic tool.",["LGC","SP"]],
+  ["<b>Carrier wear.</b> With the action empty and the lever open, look at the carrier where the lever's edge strikes it. A worn groove lets the carrier ride low, so it no longer blocks the next round.",["LGC"]],
+  ["<b>Only the first round?</b> If it happens only with a full magazine on the first cycle, look at the loading gate first.",["LGC"]],
+  ["<b>Ammunition.</b> Check overall length. A long or short round can hang on the carrier.",["SP"]]],
+ causes:[["Short-stroking the lever",["MAR","SP"]],["Worn carrier groove from the lever edge",["LGC"]],["Loading gate out of position or weak",["LGC"]],["Wrong cartridge overall length",["SP"]]],
+ parts:["Carrier","Carrier rocker","Lever","Loading gate"],
+ fixes:[["Work the lever fully both ways.",["MAR"]],["Replace the carrier, or have the worn groove built up by welding and dressed, with the lever edge slightly rounded. Confirm only one round at a time can reach the carrier.",["LGC","SP"]],["Replace a weak carrier rocker spring.",["SP"]]],
+ fig:["carrier"]},
+
+{id:"336-loading-gate",n:"Loading problems at the gate",cat:"Loading",what:"Cartridges are hard to push in, hang on the gate, or the last one won't go fully into the tube.",aka:"loading gate loading port spring gate screw won't load hard to load cartridge stuck in gate scratches",
+ checks:[
+  ["<b>Full insertion.</b> The last cartridge has to go completely inside the loading port.",["MAR"]],
+  ["<b>Gate seating.</b> Check the gate sits in its groove with tension, and that nothing in the groove stops it seating.",["LGC"]],
+  ["<b>Gate screw.</b> Right screw, tightened properly.",["LGC"]],
+  ["<b>Burrs.</b> Feel the gate edges for burrs that catch the case.",["SP"]]],
+ causes:[["Cartridge not pushed fully in",["MAR"]],["Gate out of its groove or too weak",["LGC"]],["Wrong or loose gate screw",["LGC"]],["Burrs on the gate",["SP"]]],
+ parts:["Loading gate","Gate screw","Magazine spring"],
+ fixes:[["Re-seat the gate and tighten its screw.",["LGC"]],["Stone burrs lightly, or replace the gate.",["SP"]]],
+ fig:["parts"]},
+
+{id:"336-extract-eject",n:"Case not extracted or ejected",cat:"Extraction and ejection",what:"The fired case stays in the chamber, or drops back into the action instead of being thrown out.",aka:"failure to extract failure to eject fte ejector extractor stuck case case falls back",
+ checks:[
+  ["<b>Lever stroke.</b> Open the lever fully. A partial stroke doesn't eject.",["MAR"]],
+  ["<b>Ejector position.</b> The ejector comes loose inside the receiver when the bolt is out. If the rifle was apart, check it went back in its slot on the left side.",["MAR"]],
+  ["<b>Extractor.</b> Hook not chipped, and it springs back firmly.",["SP"]],
+  ["<b>Chamber.</b> Clean it and look for roughness or rust.",["SP"]]],
+ causes:[["Short lever stroke",["MAR"]],["Ejector misplaced after cleaning",["MAR"]],["Worn or broken extractor",["SP"]],["Dirty or rough chamber",["SP"]]],
+ parts:["Extractor","Ejector","Breech bolt"],
+ fixes:[["Reinstall the ejector correctly before putting the bolt back.",["MAR"]],["Replace the extractor.",["SP"]],["Clean the chamber.",["MAR","SP"]]],
+ fig:["parts"]},
+
+{id:"336-misfire",n:"Hammer falls, no bang",cat:"Firing",what:"The hammer drops and the round doesn't fire, or the rim or primer shows a light dent.",aka:"misfire light strike click no bang firing pin hammer spring strain screw half cock",
+ warn:["Stay in shooting position, muzzle safe, count to 10, then open the action.",["MAR"]],
+ checks:[
+  ["<b>Safety button.</b> It has to be fully on FIRE. The hammer block stops the hammer reaching the firing pin.",["MAR"]],
+  ["<b>Lever closed.</b> Fire only with the lever fully closed.",["MAR","SP"]],
+  ["<b>Read the primer.</b> No dent or a light dent.",["SP"]],
+  ["<b>Hammer spring.</b> A backed-out strain screw or a reduced-power spring weakens the blow.",["SP"]],
+  ["<b>Firing pin.</b> The 336 uses a firing pin in the bolt with a rear section that lines up only when the action is locked. Look for a broken or gummed pin.",["SP"]],
+  ["<b>Ammunition.</b> Try another box.",["SP"]]],
+ causes:[["Safety button not fully on FIRE",["MAR"]],["Lever not fully closed",["SP"]],["Weak hammer spring or loose strain screw",["SP"]],["Broken or dirty firing pin",["SP"]],["Bad ammunition",["SP"]]],
+ parts:["Hammer block safety","Hammer","Hammer spring","Firing pin","Breech bolt"],
+ fixes:[["Clean and oil the bolt.",["MAR"]],["Tighten the strain screw or fit a factory weight spring.",["SP"]],["Replace the firing pin.",["SP"]]],
+ fig:["parts"]},
+
+{id:"336-half-cock",n:"Half cock doesn't hold",cat:"Safeties",what:"From half cock, the hammer falls when the trigger is pulled, or it slips past half cock when lowered.",aka:"half cock false half cock hammer falls hammer slips sear notch",
+ warn:["The manual warns about a false half cock: the hammer only seems to be at half cock and can fall and fire. If the half cock won't hold, stop using the rifle.",["MAR"]],
+ checks:[
+  ["<b>Empty test.</b> Lower the hammer to half cock, then squeeze the trigger. The hammer must not fall.",["SP"]],
+  ["<b>Push test.</b> At half cock, press the hammer forward with your thumb. It must not slip.",["SP"]],
+  ["<b>Inspect</b> the half-cock notch and sear for wear or chips.",["SP"]]],
+ causes:[["Worn or chipped half-cock notch",["SP"]],["Worn sear or weak sear spring",["SP"]],["Earlier trigger work",["SP"]]],
+ parts:["Hammer","Sear","Trigger"],
+ fixes:[["Replace and fit the hammer and sear. This is gunsmith work.",["SP"]]],
+ fig:["parts"]},
+
+{id:"336-safety",n:"Safety button problems",cat:"Safeties",what:"The hammer block button is loose, won't move, or doesn't block the hammer.",aka:"hammer block safety button cross bolt crossbolt loose safety won't move",
+ checks:[
+  ["<b>Does it have one?</b> Older 336s were made without the button. The manual's safety steps apply only to rifles that have it.",["MAR"]],
+  ["<b>Order.</b> The hammer goes to half cock before the button is pushed from left to right to SAFE.",["MAR"]],
+  ["<b>Damage.</b> If the hammer was ever let fall with the bolt out and the button on FIRE, the hammer blow can damage the safety parts.",["MAR"]],
+  ["<b>Detent.</b> The button should click firmly into both positions.",["SP"]]],
+ causes:[["Hammer dropped with the bolt out",["MAR"]],["Worn detent",["SP"]],["Dirt",["SP"]]],
+ parts:["Hammer block safety","Hammer"],
+ fixes:[["Replace the safety parts.",["SP"]]],
+ fig:["parts"]},
+
+{id:"336-stiff-lever",n:"Lever stiff or binding",cat:"Action",what:"The lever is hard to work, catches partway, or feels gritty.",aka:"stiff lever binding gritty hard to cycle bolt drags lever screw",
+ checks:[
+  ["<b>Clean and oil</b> the bolt and the inside of the receiver.",["MAR"]],
+  ["<b>Ejector.</b> If it was apart, check the ejector went back in its slot before the bolt.",["MAR"]],
+  ["<b>Reassembly order.</b> The bolt goes to within about 1 in. of closed before the lever goes in.",["MAR"]],
+  ["<b>Lever screw.</b> Tight, and the lever not bent.",["SP"]],
+  ["<b>Don't force it.</b> A jammed action is not to be forced.",["MAR"]]],
+ causes:[["Dirt or dried oil",["MAR"]],["Ejector out of place",["MAR"]],["Bent lever or loose lever screw",["SP"]]],
+ parts:["Lever","Lever screw","Breech bolt","Ejector"],
+ fixes:[["Clean and lubricate.",["MAR"]],["Reassemble in the manual's order.",["MAR"]],["Straighten or replace a bent lever.",["SP"]]],
+ fig:["parts"]},
+
+{id:"336-magazine",n:"Magazine won't feed",cat:"Feeding",what:"Rounds stay in the tube, or come back slowly.",aka:"magazine tube follower spring dented tube won't feed wont feed",
+ checks:[
+  ["<b>Tube.</b> Look for dents along the tube.",["SP"]],
+  ["<b>Spring and follower.</b> Clean the tube. Replace a kinked or tired spring and a sticking follower.",["SP"]]],
+ causes:[["Dented tube",["SP"]],["Weak or kinked spring",["SP"]],["Dirt in the tube",["SP"]]],
+ parts:["Magazine tube","Follower","Magazine spring"],
+ fixes:[["Clean the tube and replace the spring or follower.",["SP"]],["A dented tube is gunsmith work.",["SP"]]],
+ fig:["parts"],
+ note:"The Marlin manual doesn't cover the magazine, so this entry rests on shop practice."}
+];
+
+const FC336=[
+ ["Clear the rifle","Hammer at half cock, button on SAFE, then open and close the lever until the chamber and magazine are empty. Look into the chamber.",["MAR"]],
+ ["Half cock","Lower the hammer to half cock and squeeze the trigger. The hammer must not fall.",["SP"]],
+ ["Safety button","If the rifle has one, it should click firmly into SAFE and FIRE. SAFE is pushed from left to right.",["MAR","SP"]],
+ ["Lever must be closed","With the hammer cocked and the lever opened slightly, squeeze the trigger. The hammer should not reach the firing pin, or the rifle should not fire.",["SP"],"I couldn't find a factory version of this check for the 336. Do it only on an empty rifle."],
+ ["Feed test with dummy rounds","Load two or three dummy rounds. Each full stroke should lift one round only.",["SP"]],
+ ["Extraction and ejection","Work the lever briskly. Each dummy should come out and clear the receiver.",["MAR","SP"]]
+];
+
+const FIG336={
+parts:{t:"Parts layout",c:"Schematic side view of a Marlin 336, muzzle to the right, with controls from both sides drawn in. Dashed lines are parts hidden inside the receiver. The loading gate and the side ejection port are on the right side.",
+ s:()=>`<svg viewBox="-60 0 920 330" role="img" aria-label="Marlin 336 side view with parts labeled">
+ <path class="f" d="M-40 140L150 120L206 120L206 180L170 180Q120 214 -40 254Z"/>
+ <path class="f" d="M206 98L370 98L370 178L206 178Z"/>
+ <rect class="f" x="370" y="104" width="480" height="16" rx="2"/>
+ <rect class="s" x="830" y="94" width="6" height="10"/><rect class="s" x="470" y="94" width="12" height="10"/>
+ <rect class="f" x="370" y="126" width="460" height="14" rx="2"/>
+ <path class="f" d="M380 120L560 120Q572 120 572 132L572 150Q572 160 560 160L380 160Z"/>
+ <rect class="f" x="590" y="120" width="12" height="22" rx="2"/>
+ <path class="f" d="M196 96L188 72Q186 64 194 64L204 70L214 98Z"/>
+ <circle class="f" cx="228" cy="120" r="6"/>
+ <rect class="h" x="226" y="104" width="136" height="24"/>
+ <path class="h" d="M262 150L350 140L352 160L270 168Z"/>
+ <path class="h" d="M300 112L360 112"/>
+ <path class="s" d="M236 178Q244 200 236 214" style="stroke-width:2.5"/>
+ <path class="f" d="M214 178L330 178L330 186L312 186Q300 196 300 206L300 232Q300 262 266 262L232 262Q204 262 200 238L198 186Z"/>
+ <path class="s" d="M220 196Q224 234 248 240Q284 244 286 210L286 196Z" style="fill:var(--bg)"/>
+ ${ln(176,40,194,70)}${lbl(150,34,"Hammer","hammer","middle")}
+ ${ln(120,82,222,118)}${lbl(50,76,"Safety button","safety","middle")}
+ ${ln(296,40,296,104)}${lbl(296,32,"Breech bolt (inside)","bolt")}
+ ${ln(420,62,350,110)}${lbl(426,58,"Ejector (inside, left)","ejector","start")}
+ ${ln(636,80,482,96)}${lbl(640,84,"Rear sight","sight","start")}
+ ${ln(386,206,310,156)}${lbl(392,212,"Carrier (inside)","carrier","start")}
+ ${ln(770,184,770,140)}${lbl(770,202,"Magazine tube","magazine")}
+ ${ln(540,190,520,160)}${lbl(536,208,"Fore-end","fore-end","start")}
+ ${ln(620,166,598,142)}${lbl(624,172,"Barrel band","band","start")}
+ ${ln(160,292,232,246)}${lbl(80,300,"Lever","lever","middle")}
+ ${ln(258,300,240,216)}${lbl(296,306,"Trigger","trigger","middle")}
+ ${lbl(40,190,"Stock",0)}
+ </svg>`},
+carrier:{t:"Carrier and the next round",c:"Schematic side section, lever partly open. The carrier lifts one round toward the chamber while its rear blocks the next round in the tube. If the carrier rides low, shown in red, the next round starts out and jams half on the carrier.",
+ s:()=>`<svg viewBox="0 0 640 300" role="img" aria-label="Lever action carrier lifting one round and blocking the next">
+ <path class="s" d="M380 170L590 170M380 214L590 214" style="stroke-width:3"/>
+ <path class="f" d="M394 176L500 176Q512 192 500 208L394 208Z"/>
+ <path class="h" d="M500 192L590 192"/>
+ <path class="f" d="M140 196L376 160L380 172L150 210Z"/>
+ <circle class="s" cx="146" cy="204" r="5"/>
+ <path class="f" d="M180 150L300 132Q316 140 304 150L186 166Z" transform="rotate(-6 240 150)"/>
+ <path class="acc" d="M374 160L384 174"/>
+ <rect class="f" x="40" y="60" width="300" height="40" rx="4"/>
+ <path class="s" d="M60 230Q100 270 160 250L200 214" style="stroke-width:5"/>
+ <path class="bad" d="M150 226L376 186" style="stroke-dasharray:6 4"/>
+ ${lbl(190,50,"Breech bolt")}
+ ${ln(150,146,196,150)}${lbl(30,150,"Round being lifted",0,"start")}
+ ${ln(470,246,450,210)}${lbl(480,262,"Next round, held back by the carrier")}
+ ${ln(400,128,380,162)}${lbl(364,122,"Carrier tail blocks the tube",0,"start")}
+ ${ln(70,266,80,250)}${lbl(60,284,"Lever",0)}
+ ${ln(240,268,250,214)}${lbl(220,288,"Carrier riding low (worn)",0)}
+ </svg>`}
+};
+
+/* ================= Ruger 10/22 ================= */
+const D1022=[
+{id:"1022-fail-feed",n:"Failure to feed or chamber",cat:"Feeding",what:"The round nose-dives, hangs on the ramp, or stops partway into the chamber.",aka:"ftf jam won't feed wont feed nose dive stuck round won't chamber magazine rotor",
+ warn:["A rimfire round that jams can fire outside the chamber and throw case fragments. Never push or strike the bolt to force it in. Wear glasses and keep your face away from the chamber.",["RUG"]],
+ checks:[
+  ["<b>Magazine rotor test.</b> Load one round and press down firmly on it, then let go quickly. It should snap fully up to the feeding position. If it doesn't, clean the magazine; if cleaning doesn't fix it, don't use that magazine.",["RUG"]],
+  ["<b>Magazine throat.</b> Look for nicks, burrs or a bent throat.",["RUG"]],
+  ["<b>Ammunition.</b> .22 LR only. No .22 Short or Long, no shot cartridges, no blunt-nose or sharp-shouldered bullets. Try another type.",["RUG"]],
+  ["<b>Clean.</b> Bolt face, extractor, chamber and feed ramp, with a brush and solvent. Then wipe off extra oil.",["RUG"]],
+  ["<b>Right magazine.</b> Some Ruger magazines look alike but don't fit every model.",["RUG"]]],
+ causes:[["Damaged or dirty magazine, or weak rotor spring",["RUG"]],["Wrong ammunition",["RUG"]],["Grease and fouling in the chamber and on the ramp",["RUG"]]],
+ parts:["Magazine","Rotor","Feed ramp","Bolt","Extractor"],
+ fixes:[["Clean the magazine by soaking in a safe solvent and shaking it out. Don't take it apart; a wrongly re-tensioned rotor spring can cause a dangerous malfunction. Replace it if it still fails.",["RUG"]],["Change ammunition.",["RUG"]],["If it still jams, stop using the rifle and send it to Ruger.",["RUG"]]],
+ fig:["magazine"]},
+
+{id:"1022-fail-extract",n:"Failure to extract or eject",cat:"Extraction and ejection",what:"The fired case stays in the chamber, or gets caught standing up in the port.",aka:"fte failure to extract stovepipe stuck case extractor ejector dirty chamber",
+ checks:[
+  ["<b>Clean</b> the chamber and the extractor. Fouling here is the usual cause.",["RUG"]],
+  ["<b>Extractor.</b> The small hook on the right of the bolt should spring back when pushed. Look for a chipped hook or a missing spring.",["SP"]],
+  ["<b>By hand?</b> When cycling by hand, pull the bolt back briskly. A slow pull can drop the round into the magazine area instead of throwing it out.",["RUG"]],
+  ["<b>Ammunition.</b> Weak or dirty loads may not cycle the bolt.",["SP"]],
+  ["<b>Ejector.</b> It sits on the trigger housing on the left. Look for a bent or broken one.",["SP"]]],
+ causes:[["Dirty chamber or extractor",["RUG"]],["Worn or chipped extractor, or a weak extractor spring",["SP"]],["Weak ammunition",["SP"]],["Bent ejector",["SP"]]],
+ parts:["Extractor","Extractor spring","Bolt","Ejector","Chamber"],
+ fixes:[["Clean with brush and solvent.",["RUG"]],["Replace the extractor and spring.",["SP"]]],
+ fig:["bolt"]},
+
+{id:"1022-misfire",n:"Click, no bang",cat:"Firing",what:"The hammer falls and the round doesn't fire.",aka:"misfire light strike click no bang rim dent firing pin hammer spring dry fire",
+ warn:["Keep the rifle pointed safely for at least 30 seconds before opening it. Then check the bore with a rod for an obstruction.",["RUG"]],
+ checks:[
+  ["<b>Read the rim.</b> No dent, a light dent, or a good dent that didn't fire (bad round).",["SP"]],
+  ["<b>Ammunition.</b> Try another brand. Rimfire priming can be uneven.",["SP","RUG"]],
+  ["<b>Bolt closed fully?</b> A bolt held off by dirt strikes light. Clean the chamber and bolt face.",["RUG","SP"]],
+  ["<b>Firing pin.</b> Clean the pin and its slot in the bolt; old oil slows it.",["SP"]],
+  ["<b>Hammer spring.</b> A weak or aftermarket light spring causes light strikes.",["SP"]],
+  ["<b>Chamber edge.</b> Look where the pin strikes for a peened edge from heavy dry fire. The manual allows dry fire in moderation and a snap cap for practice.",["RUG","SP"]]],
+ causes:[["Ammunition",["SP"]],["Dirt stopping the bolt or slowing the pin",["RUG","SP"]],["Weak hammer spring",["SP"]],["Worn firing pin",["SP"]]],
+ parts:["Firing pin","Bolt","Hammer","Hammer spring"],
+ fixes:[["Clean the bolt and firing pin.",["RUG"]],["Replace the firing pin or hammer spring.",["SP"]]],
+ fig:["bolt"]},
+
+{id:"1022-out-of-battery",n:"Bolt doesn't close fully",cat:"Feeding",what:"The bolt stops short of closing on a round.",aka:"out of battery bolt won't close bolt stops short tight chamber dirty chamber",
+ warn:["Don't push or tap the bolt closed on a live round. Remove the magazine and clear it.",["RUG"]],
+ checks:[
+  ["<b>Clean the chamber.</b> Dirt, residue and oil in the chamber stop rounds seating.",["RUG"]],
+  ["<b>Ammunition.</b> Some bullets are too long or fat for a tight aftermarket chamber.",["SP"]],
+  ["<b>Recoil spring and guide.</b> Kinked or weak.",["SP"]]],
+ causes:[["Dirty chamber",["RUG"]],["Ammunition and chamber mismatch",["SP"]],["Weak recoil spring",["SP"]]],
+ parts:["Chamber","Bolt","Recoil spring"],
+ fixes:[["Clean with brush and solvent.",["RUG"]],["Try other ammunition, or replace the recoil spring.",["SP"]]],
+ fig:["bolt"]},
+
+{id:"1022-bolt-lock",n:"Bolt doesn't lock back on empty",cat:"Safety and bolt lock",what:"The bolt closes after the last shot, or won't stay locked open.",aka:"bolt lock last round hold open bolt hold open won't lock back slide lock bolt stop won't stay open",
+ checks:[
+  ["<b>That's normal.</b> The bolt lock is worked by hand. It doesn't catch the bolt on its own after the last shot.",["RUG"]],
+  ["<b>To lock it open.</b> Magazine out, pull the bolt all the way back, push the bolt lock up, then ease the bolt forward. It should stop a little forward and stay open.",["RUG"]],
+  ["<b>To release.</b> Pull the bolt fully back and let go.",["RUG"]],
+  ["<b>Won't hold.</b> Clean around the bolt lock and check its spring.",["SP"]]],
+ causes:[["Expecting an automatic hold-open",["RUG"]],["Dirt or a weak bolt lock spring",["SP"]]],
+ parts:["Bolt lock","Bolt lock spring","Bolt"],
+ fixes:[["Clean, or replace the bolt lock spring.",["SP"]]],
+ fig:["parts"],
+ note:"The bolt lock is not a safety. A bump can release it and feed a round if cartridges are in the magazine."},
+
+{id:"1022-safety",n:"Safety problems",cat:"Safety and bolt lock",what:"The safety moves too easily, doesn't click, or doesn't stop the trigger.",aka:"safety cross button red band click won't go on safety loose",
+ warn:["If the safety moves too easily or you don't hear a click, stop using the rifle and contact Ruger.",["RUG"]],
+ checks:[
+  ["<b>Click.</b> A distinct click going both ways.",["RUG"]],
+  ["<b>Only when cocked.</b> The safety goes on only when the hammer is cocked.",["RUG"]],
+  ["<b>Block test.</b> Cock it by working the bolt. Safety on, pull the trigger: the trigger must not move and the hammer must not fall.",["RUG"]],
+  ["<b>Red band.</b> It shows when off, but don't rely on the band alone.",["RUG"]],
+  ["<b>Takedown.</b> When lifting the action from the stock, center the safety, or the stock can be damaged.",["RUG"]]],
+ causes:[["Worn safety detent",["SP"]],["Dirt in the trigger housing",["SP"]]],
+ parts:["Safety","Trigger housing"],
+ fixes:[["Send the trigger group to Ruger or a gunsmith.",["RUG","SP"]]],
+ fig:["parts"]},
+
+{id:"1022-cases",n:"Split or bulged cases",cat:"Extraction and ejection",what:"Fired cases come out with bulged heads or splits.",aka:"split case bulged case head ruptured case gas blowback case rupture",
+ warn:["Stop firing. Ruger says to return the rifle to the factory for inspection if this happens often.",["RUG"]],
+ checks:[
+  ["<b>Look at your brass</b> regularly while shooting.",["RUG"]],
+  ["<b>Chamber.</b> Too much dirt, residue or oil in the chamber can cause case ruptures.",["RUG"]],
+  ["<b>Bolt closing fully.</b> A round fired with the bolt not fully closed bulges.",["SP"]]],
+ causes:[["Dirty or oily chamber",["RUG"]],["Bolt not fully closed",["SP"]],["Ammunition",["SP"]]],
+ parts:["Chamber","Bolt"],
+ fixes:[["Clean the chamber.",["RUG"]],["Return to Ruger for inspection if it continues.",["RUG"]]],
+ fig:["bolt"]},
+
+{id:"1022-magazine",n:"Magazine won't seat or drop",cat:"Magazine",what:"The magazine won't lock in, falls out, or sticks.",aka:"magazine won't seat falls out drops out magazine release sticks wrong magazine",
+ checks:[
+  ["<b>Right magazine.</b> Similar-looking Ruger magazines aren't all made for this rifle.",["RUG"]],
+  ["<b>Release.</b> Push the release forward while drawing the magazine out. Safety on when taking it out or putting it in.",["RUG"]],
+  ["<b>Damage.</b> Cracked body, bent throat or a damaged latch notch.",["RUG","SP"]],
+  ["<b>Release spring.</b> Weak or dirty.",["SP"]]],
+ causes:[["Wrong or damaged magazine",["RUG"]],["Worn magazine release or spring",["SP"]]],
+ parts:["Magazine","Magazine release"],
+ fixes:[["Use a new factory magazine.",["RUG"]],["Replace the release or its spring.",["SP"]]],
+ fig:["magazine"]},
+
+{id:"1022-accuracy",n:"Poor accuracy",cat:"Accuracy",what:"Groups open up or the zero wanders.",aka:"accuracy groups zero wanders flyers takedown screw barrel band takedown adjustment",
+ checks:[
+  ["<b>Bore.</b> Clean it. Fouling reduces accuracy.",["RUG"]],
+  ["<b>Takedown screw and barrel band.</b> Both snug.",["SP"]],
+  ["<b>Takedown model.</b> If the barrel is loose in the receiver, adjust with the knob one click at a time. Afterward, slingshot the bolt two or three times on an empty rifle to seat the barrel.",["RUG"]],
+  ["<b>Scope mounts</b> tight.",["SP"]],
+  ["<b>Ammunition.</b> 10/22s are often picky; try a few brands.",["SP"]]],
+ causes:[["Dirty bore",["RUG"]],["Loose takedown screw, band or mounts",["SP"]],["Takedown barrel not seated",["RUG"]],["Ammunition",["SP"]]],
+ parts:["Barrel","Takedown screw","Barrel band","Scope mounts"],
+ fixes:[["Clean, tighten and re-zero.",["RUG","SP"]]],
+ fig:["parts"]}
+];
+
+const FC1022=[
+ ["Clear the rifle","Safety on, magazine out first, then open the bolt and lock it. Look in the chamber. Remember a round left in the chamber can fire with the magazine out.",["RUG"]],
+ ["Look it over","Check for damaged, missing, loose, bent, cracked, chipped or peened parts.",["RUG"]],
+ ["Bolt","Pull the bolt fully back and release. It should run smoothly without binding. Do it three times.",["RUG"]],
+ ["Safety","Cock it with the bolt. Safety on, pull the trigger: the trigger must not move and the hammer must not fall. Safety off, pull: you should hear the hammer click. Three times. Listen for a distinct click when moving the safety.",["RUG"]],
+ ["Bolt lock","Pull the bolt fully back, hold the bolt lock up, then let the bolt forward. It should move forward a little and stay open. Pull back and release; it should close fully.",["RUG"]],
+ ["Magazine rotor","Load one round, press it down and let go. It should snap up into place. Then take it out.",["RUG"]]
+];
+
+const FIG1022={
+parts:{t:"Parts layout",c:"Schematic side view of a Ruger 10/22 carbine, muzzle to the right, with controls from both sides drawn in. Dashed lines are parts hidden inside the receiver. The bolt handle and ejection port are on the right side. The magazine release, bolt lock and safety are on the trigger guard.",
+ s:()=>`<svg viewBox="-60 0 920 330" role="img" aria-label="Ruger 10/22 side view with parts labeled">
+ <path class="f" d="M-40 146L160 128L214 128L214 186L176 186Q130 216 -40 252Z"/>
+ <path class="f" d="M214 106Q214 96 226 96L380 96Q392 96 392 108L392 152L214 152Z"/>
+ <rect class="f" x="392" y="108" width="450" height="16" rx="2"/>
+ <rect class="s" x="826" y="98" width="6" height="10"/><rect class="s" x="470" y="98" width="12" height="10"/>
+ <path class="f" d="M214 152L620 152Q640 152 640 164L640 176L392 176L370 196L214 196Z"/>
+ <rect class="f" x="600" y="140" width="14" height="40" rx="3"/>
+ <rect class="h" x="236" y="108" width="110" height="34"/>
+ <path class="h" d="M346 118L384 118"/>
+ <rect class="f" x="300" y="196" width="46" height="30" rx="4"/>
+ <path class="f" d="M226 196L296 196L296 202L284 202Q274 236 252 236L238 236Q222 236 222 214Z"/>
+ <path class="s" d="M250 202Q258 214 254 226" style="stroke-width:2.5"/>
+ <rect class="f" x="288" y="198" width="6" height="10"/><circle class="f" cx="279" cy="203" r="4"/>
+ <circle class="s" cx="358" cy="190" r="5"/>
+ ${ln(290,46,290,106)}${lbl(290,38,"Bolt (inside)","bolt")}
+ ${ln(420,62,370,118)}${lbl(424,58,"Recoil spring (inside)","recoil spring","start")}
+ ${ln(636,80,482,98)}${lbl(640,84,"Rear sight","sight","start")}
+ ${ln(660,206,608,176)}${lbl(664,212,"Barrel band","band","start")}
+ ${ln(460,230,360,192)}${lbl(464,236,"Takedown screw","takedown","start")}
+ ${ln(340,262,324,226)}${lbl(350,280,"Rotary magazine","magazine","middle")}
+ ${ln(120,272,276,206)}${lbl(-50,290,"Bolt lock and magazine release","bolt lock","start")}
+ ${ln(210,300,286,204)}${lbl(220,316,"Safety (front of guard)","safety","middle")}
+ ${ln(180,74,244,112)}${lbl(110,68,"Hammer (in trigger housing)","hammer","middle")}
+ ${lbl(40,194,"Stock",0)}
+ </svg>`},
+bolt:{t:"Bolt face, extractor and firing pin",c:"Looking at the front of the bolt, schematic. A rimfire firing pin strikes the edge of the rim. The extractor on the right hooks the rim; the ejector on the left knocks the case out as the bolt goes back. Fouling around the extractor is the usual cause of extraction trouble.",
+ s:()=>`<svg viewBox="0 0 560 300" role="img" aria-label="Rimfire bolt face with extractor, firing pin and case rim">
+ <rect class="f" x="150" y="40" width="200" height="220" rx="20"/>
+ <circle class="s" cx="250" cy="150" r="58" style="stroke-width:3"/>
+ <circle class="f" cx="250" cy="150" r="44"/>
+ <rect class="f" x="242" y="82" width="16" height="22" rx="3"/>
+ <path class="acc" d="M244 92L256 92"/>
+ <path class="f" d="M308 120L350 112L350 188L308 180L300 150Z"/>
+ <path class="f" d="M96 140L150 140L150 160L96 160Z"/>
+ ${ln(250,30,250,84)}${lbl(250,24,"Firing pin strikes the rim edge")}
+ ${ln(400,110,330,140)}${lbl(404,106,"Extractor (right)",0,"start")}${lbl(404,124,"hook in the rim",0,"start")}
+ ${ln(110,206,120,160)}${lbl(110,226,"Ejector (left)",0)}${lbl(110,244,"on the trigger housing",0)}
+ ${ln(250,280,250,196)}${lbl(250,296,"Case head and rim")}
+ </svg>`},
+magazine:{t:"Rotary magazine",c:"Looking at the back of the magazine, schematic. A spring-loaded rotor carries the rounds around and pushes the top one up against the feed lips. The test: load one round, press it down, let go. It should snap straight back up.",
+ s:()=>`<svg viewBox="0 0 600 300" role="img" aria-label="Ruger rotary magazine with rotor, rounds and feed lips">
+ <path class="f" d="M150 40L350 40L350 260L150 260Z"/>
+ <path class="s" d="M200 40L210 64L290 64L300 40" style="stroke-width:3"/>
+ <circle class="s" cx="250" cy="160" r="80" style="stroke-width:1.5"/>
+ ${[[250,90],[300,110],[322,160],[300,210],[250,230],[200,210],[178,160],[200,110]].map(([x,y],i)=>i?`<circle class="f" cx="${x}" cy="${y}" r="16"/>`:`<circle class="f" cx="${x}" cy="${y-14}" r="16"/>`).join("")}
+ <circle class="f" cx="250" cy="160" r="22"/>
+ <path class="acc" d="M250 136Q270 126 280 140"/>
+ <path class="s" d="M250 50L250 22M240 32L250 22L260 32" style="stroke-width:2"/>
+ ${ln(370,60,300,50)}${lbl(374,64,"Feed lips (throat)",0,"start")}
+ ${ln(370,150,272,158)}${lbl(374,154,"Rotor on its spring",0,"start")}
+ ${ln(370,220,316,206)}${lbl(374,224,"Rounds ride in the rotor",0,"start")}
+ ${lbl(250,16,"Top round snaps up",0)}
+ ${lbl(250,284,"Don't take the magazine apart",0)}
+ </svg>`}
+};
+
+/* ================= Ruger Mark I ================= */
+const DMK1=[
+{id:"mk1-bolt-binds",n:"Bolt only opens halfway after reassembly",cat:"Reassembly",what:"After cleaning, the bolt stops partway back, or the mainspring housing won't close or keeps pulling out.",aka:"reassembly mainspring housing hammer strut bolt binds bolt stops halfway won't close latch won't close pulls out field strip",
+ checks:[
+  ["<b>Housing open, look in.</b> Before swinging the housing closed, look up into the grip. You should see the hammer strut hanging down inside the housing slot.",["RUGMK2","TFB"]],
+  ["<b>Strut caught behind the crosspin.</b> If the strut isn't hanging free, point the muzzle forward and pull the trigger again. You may need to ease the strut over the crosspin with a small screwdriver blade.",["RUGMK2"]],
+  ["<b>Strut into the oval cut.</b> As the housing swings in, the strut must go into the oval cut inside it. If it misses the plunger, the housing won't close, or it closes and the bolt binds.",["RUGMK2"]],
+  ["<b>Housing pulls out when swung in.</b> The barrel and receiver aren't all the way back on the grip frame. Start reassembly again from there.",["RUGMK2"]],
+  ["<b>Hammer forward.</b> Check that the hammer is fully forward before the housing goes in.",["TFB"]]],
+ causes:[["Hammer strut trapped behind the crosspin",["RUGMK2"]],["Strut missed the oval cut and plunger",["RUGMK2"]],["Receiver not fully seated rearward",["RUGMK2"]]],
+ parts:["Mainspring housing","Hammer strut","Housing latch","Hammer","Bolt"],
+ fixes:[["Open the housing and repeat the strut steps, then check that the bolt opens fully.",["RUGMK2","TFB"]]],
+ fig:["housing"],
+ note:"These steps come from the Ruger Mark II manual. TFB describes the same process for the Mark I, II and III."},
+
+{id:"mk1-fail-feed",n:"Failure to feed",cat:"Feeding",what:"The round nose-dives or jams on its way to the chamber.",aka:"ftf jam won't feed wont feed nose dive magazine feed lips follower",
+ warn:["Don't force a jammed round in by pushing or striking the bolt. Stop and find the cause.",["RUGMK2"]],
+ checks:[
+  ["<b>Magazine.</b> Try another. Look at the feed lips for spreading and check the follower moves freely. Mark I magazines aren't the same as Mark II magazines.",["SP","RUGMK2"]],
+  ["<b>Ammunition.</b> Round-nose .22 LR feeds best.",["SP"]],
+  ["<b>Clean</b> the chamber, feed ramp and bolt face.",["SP"]]],
+ causes:[["Worn or wrong magazine",["SP"]],["Ammunition",["SP"]],["Dirt",["SP"]]],
+ parts:["Magazine","Feed ramp","Bolt"],
+ fixes:[["Replace the magazine.",["SP"]],["Clean.",["SP"]]],
+ fig:["parts"]},
+
+{id:"mk1-extract",n:"Failure to extract or eject",cat:"Extraction and ejection",what:"The empty case stays in the chamber or isn't thrown clear.",aka:"fte extract eject extractor stovepipe stuck case",
+ checks:[
+  ["<b>Clean</b> the chamber and around the extractor.",["SP"]],
+  ["<b>Extractor.</b> Hook sharp and springing back firmly.",["SP"]],
+  ["<b>Ammunition.</b> Light loads may not cycle the bolt fully.",["SP"]]],
+ causes:[["Dirt",["SP"]],["Worn extractor or weak spring",["SP"]],["Weak ammunition",["SP"]]],
+ parts:["Extractor","Extractor spring","Bolt"],
+ fixes:[["Clean, or replace the extractor and spring.",["SP"]]],
+ fig:["parts"]},
+
+{id:"mk1-misfire",n:"Click, no bang",cat:"Firing",what:"The hammer falls and the round doesn't fire.",aka:"misfire light strike click no bang firing pin hammer strut mainspring",
+ warn:["Keep it pointed in a safe direction for a short wait before opening.",["SP"]],
+ checks:[
+  ["<b>Read the rim.</b> Light dent or none.",["SP"]],
+  ["<b>Ammunition.</b> Try another brand.",["SP"]],
+  ["<b>Reassembly.</b> A hammer strut that isn't in place can leave the hammer without its spring.",["SP","RUGMK2"]],
+  ["<b>Firing pin</b> clean and not broken.",["SP"]]],
+ causes:[["Ammunition",["SP"]],["Strut or mainspring problem",["SP"]],["Dirty or worn firing pin",["SP"]]],
+ parts:["Firing pin","Hammer","Hammer strut","Mainspring"],
+ fixes:[["Reassemble correctly, clean, or replace the firing pin or mainspring.",["SP"]]],
+ fig:["housing"]},
+
+{id:"mk1-no-hold-open",n:"Bolt doesn't stay open after the last shot",cat:"Bolt and safety",what:"The bolt closes on an empty chamber after the last round.",aka:"bolt hold open last round lock back bolt stop won't stay open",
+ checks:[
+  ["<b>That's normal for a Mark I.</b> The automatic hold-open came with the Mark II.",["ARRUG"]],
+  ["<b>Holding it open by hand.</b> Owners describe pulling the bolt back and engaging the safety to hold it.",["TFL"]]],
+ causes:[["Mark I design",["ARRUG"]]],
+ parts:["Bolt","Safety"],
+ fixes:[["Nothing to fix.",["ARRUG"]]],
+ fig:["parts"],
+ note:"I couldn't find a Ruger manual for the Mark I to confirm how its safety holds the bolt. Check with Ruger before relying on it."},
+
+{id:"mk1-safety",n:"Safety problems",cat:"Bolt and safety",what:"The safety won't go on, feels loose, or doesn't stop the hammer.",aka:"safety won't engage loose safety hammer falls",
+ warn:["Test only with an empty pistol. If the hammer can fall with the safety on, stop using it.",["SP"]],
+ checks:[
+  ["<b>Block test.</b> Cocked, safety on, squeeze the trigger. The hammer must not fall.",["SP"]],
+  ["<b>Detent.</b> Firm stop in both positions.",["SP"]]],
+ causes:[["Worn safety or detent",["SP"]]],
+ parts:["Safety","Sear"],
+ fixes:[["Replace the safety parts. Ruger can service older pistols.",["SP"]]],
+ fig:["parts"]}
+];
+
+const FCMK1=[
+ ["Clear the pistol","Magazine out, pull the bolt back, look in the chamber.",["SP"]],
+ ["Reassembly check","Pull the bolt back. It must open fully. If not, open the housing and redo the strut steps.",["RUGMK2","TFB"]],
+ ["Hammer","When the hammer falls during reassembly you should hear a click.",["RUGMK2"]],
+ ["Safety","Cocked, safety on, squeeze the trigger. The hammer must not fall.",["SP"]],
+ ["Trigger resets","Work the bolt, squeeze, and repeat a few times. The hammer should cock each time and fall only on a trigger pull.",["SP"]]
+];
+
+const FIGMK1={
+parts:{t:"Parts layout",c:"Schematic side view of a Ruger Mark I, muzzle to the right, with controls from both sides drawn in. Dashed lines are parts hidden inside. The bolt runs in the round receiver, with its ears out the back for gripping.",
+ s:()=>`<svg viewBox="-120 0 900 340" role="img" aria-label="Ruger Mark I side view with parts labeled">
+ <rect class="f" x="190" y="90" width="230" height="40" rx="18"/>
+ <rect class="f" x="420" y="98" width="290" height="24" rx="4"/>
+ <rect class="s" x="696" y="86" width="8" height="12"/>
+ <path class="f" d="M172 100L192 100L192 120L172 120Z"/>
+ <rect class="h" x="200" y="98" width="140" height="24"/>
+ <path class="f" d="M190 130L420 130L420 150L310 150L300 166Q290 196 250 196L240 196Q220 196 214 176L206 150L196 150L150 310Q146 322 132 322L82 322Q70 322 72 308L120 150Q126 134 150 132Z"/>
+ <path class="s" d="M234 150Q244 164 238 180" style="stroke-width:2.5"/>
+ <path class="h" d="M132 160L88 300L120 300L164 160Z"/>
+ <path class="h" d="M180 146L176 186"/>
+ <rect class="f" x="160" y="138" width="16" height="10" rx="3"/>
+ <rect class="f" x="80" y="318" width="40" height="10" rx="3"/>
+ ${ln(170,46,182,100)}${lbl(150,40,"Bolt ears","bolt","middle")}
+ ${ln(290,46,290,98)}${lbl(300,40,"Bolt (inside)","bolt","start")}
+ ${ln(560,62,560,98)}${lbl(560,56,"Barrel","barrel")}
+ ${ln(700,62,700,86)}${lbl(720,58,"Front sight","sight","middle")}
+ ${ln(-60,120,168,142)}${lbl(-110,112,"Safety","safety","start")}
+ ${ln(96,206,176,170)}${lbl(-110,206,"Hammer and strut (inside)","hammer strut","start")}
+ ${ln(50,262,104,250)}${lbl(-110,268,"Mainspring housing","mainspring housing","start")}
+ ${ln(12,330,80,324)}${lbl(-110,334,"Housing latch","latch","start")}
+ ${ln(250,262,120,240)}${lbl(254,268,"Magazine (in grip)","magazine","start")}
+ ${ln(330,214,250,186)}${lbl(334,220,"Trigger","trigger","start")}
+ ${lbl(390,82,"Receiver",0)}
+ </svg>`},
+housing:{t:"Hammer strut and mainspring housing",c:"Schematic, inside the grip with the housing swung open. The hammer strut has to hang down past the crosspin and go into the oval cut in the housing, against the mainspring plunger. Caught behind the crosspin, shown in red, it stops the bolt about halfway or keeps the housing from closing.",
+ s:()=>`<svg viewBox="-60 0 740 320" role="img" aria-label="Hammer strut hanging into the mainspring housing, correct and trapped positions">
+ <path class="s" d="M120 40L360 40L300 300L80 300Z" style="stroke-width:1.5"/>
+ <path class="f" d="M180 50L220 50L226 96L190 104Z"/>
+ <circle class="s" cx="202" cy="70" r="5"/>
+ <circle class="f" cx="186" cy="150" r="7"/>
+ <path class="acc" d="M206 100L222 220"/>
+ <path class="bad" d="M200 102L176 150" style="stroke-dasharray:6 4"/>
+ <path class="f" d="M380 120L420 110L470 290L430 300Z" transform="rotate(14 450 300)"/>
+ <ellipse class="s" cx="410" cy="180" rx="8" ry="16" transform="rotate(14 450 300)"/>
+ <circle class="s" cx="452" cy="300" r="5"/>
+ <path class="ld" d="M226 230Q300 250 392 200" style="stroke-dasharray:4 4"/>
+ ${lbl(200,30,"Hammer")}
+ ${ln(90,170,178,152)}${lbl(-50,176,"Crosspin",0,"start")}
+ ${ln(236,154,214,160)}${lbl(240,150,"Strut hanging",0,"start")}${lbl(240,168,"free (right)",0,"start")}
+ ${ln(90,110,186,124)}${lbl(-50,106,"Trapped (wrong)",0,"start")}
+ ${ln(500,150,432,176)}${lbl(504,146,"Oval cut,",0,"start")}${lbl(504,164,"mainspring plunger",0,"start")}
+ ${lbl(490,250,"Housing swings",0,"start")}${lbl(490,268,"in from below",0,"start")}
+ ${lbl(190,318,"Grip frame",0)}
+ </svg>`}
+};
+
+/* ================= Winchester 74 ================= */
+const D74=[
+{id:"74-safety-jam",n:"Action locked up after cocking on safe",cat:"Bolt and safety",what:"The bolt was pulled back with the safety on, and now the action is tangled and won't work.",aka:"jammed locked up safety detent spring bolt stuck won't cycle cocked on safe",
+ warn:["Point it in a safe direction and treat it as loaded until you can see the chamber is empty.",["SP"]],
+ checks:[
+  ["<b>Known trap.</b> Pulling the bolt back to cock with the safety on can tangle the bolt in the safety detent spring and disable the action.",["SSUSA74"]],
+  ["<b>Go slowly.</b> Inexpert disassembly can damage that spring, and parts are no longer easy to find.",["SSUSA74"]]],
+ causes:[["Cocking with the safety on",["SSUSA74"]]],
+ parts:["Safety","Safety detent spring","Bolt"],
+ fixes:[["Free the bolt and refit the detent spring carefully. A gunsmith who knows the 74 is the safer route given scarce parts.",["SSUSA74","SP"]],["From then on, cock it with the safety off and the muzzle safe.",["SSUSA74"]]],
+ fig:["parts"]},
+
+{id:"74-feed",n:"Failure to feed",cat:"Feeding",what:"Rounds don't come up from the buttstock magazine, or jam on the way to the chamber.",aka:"ftf won't feed wont feed jam shorts 22 short magazine tube follower",
+ checks:[
+  ["<b>Cartridge.</b> Check the barrel marking. Rifles were made in .22 Short and in .22 LR. A tester found an LR rifle fed standard and high-velocity LR fine but did not feed Shorts reliably.",["SSUSA74"]],
+  ["<b>Inner tube.</b> Pull the inner tube out, check the spring and follower move freely, then reload through the loading hole on the right of the stock.",["SSUSA74","SP"]],
+  ["<b>Outer tube</b> in the stock: no dents or debris.",["SP"]],
+  ["<b>Clean</b> the chamber and bolt face.",["SP"]]],
+ causes:[["Wrong cartridge for the rifle",["SSUSA74"]],["Weak spring or sticking follower in the inner tube",["SP"]],["Dirt",["SP"]]],
+ parts:["Magazine tube","Inner tube and follower","Magazine spring"],
+ fixes:[["Use the cartridge the barrel is marked for.",["SSUSA74"]],["Clean the tubes, replace the spring.",["SP"]]],
+ fig:["magazine"]},
+
+{id:"74-no-hold-open",n:"Bolt doesn't stay open",cat:"Bolt and safety",what:"The bolt won't lock back after the last shot or by hand.",aka:"bolt hold open won't stay open last round lock back",
+ checks:[["<b>That's normal.</b> The Model 74 has no automatic or manual bolt hold-open.",["SSUSA74"]]],
+ causes:[["Design",["SSUSA74"]]],parts:["Bolt"],fixes:[["Nothing to fix.",["SSUSA74"]]],fig:["parts"]},
+
+{id:"74-bolt-removal",n:"Bolt won't come out for cleaning",cat:"Bolt and safety",what:"You can't get the bolt out of the receiver.",aka:"bolt removal disassembly takedown bolt plunger bolt stop cleaning field strip",
+ checks:[
+  ["<b>Uncock first.</b> The owner's manual has you uncock the action by dry firing. Put a fired case, dummy or snap cap in the chamber first.",["SSUSA74"]],
+  ["<b>Then the plunger.</b> Push the bolt plunger at the rear to the right and draw the bolt out.",["SSUSA74","TCB74"]],
+  ["<b>Takedown.</b> The barreled action comes out of the stock with the single takedown screw forward of the trigger guard.",["SSUSA74"]]],
+ causes:[["Action still cocked",["SSUSA74"]]],
+ parts:["Bolt","Bolt plunger","Takedown screw"],
+ fixes:[["Uncock on a snap cap, then remove the bolt.",["SSUSA74"]]],
+ fig:["parts"],
+ note:"A hobbyist blog describes pushing the rear bolt stop from right to left, which reads differently. Go by Winchester's instructions if you have them."},
+
+{id:"74-misfire",n:"Click, no bang",cat:"Firing",what:"The hammer falls and the round doesn't fire.",aka:"misfire light strike click no bang firing pin dry fire",
+ warn:["Keep it pointed safely for a short wait before opening.",["SP"]],
+ checks:[
+  ["<b>Read the rim.</b> Light dent or none.",["SP"]],
+  ["<b>Ammunition.</b> Try another brand of the right cartridge.",["SP"]],
+  ["<b>Chamber edge and firing pin.</b> Routine dry firing can damage the chamber face or firing pin. Look for a peened edge or a chipped pin.",["SSUSA74"]],
+  ["<b>Clean</b> the bolt and firing pin.",["SP"]]],
+ causes:[["Ammunition",["SP"]],["Damage from dry firing",["SSUSA74"]],["Dirty or worn firing pin",["SP"]]],
+ parts:["Firing pin","Bolt","Chamber"],
+ fixes:[["Use a snap cap for any dry fire.",["SSUSA74"]],["Replacement firing pins may be hard to find.",["SSUSA74","SP"]]],
+ fig:["parts"]},
+
+{id:"74-trigger",n:"Trigger heavy, spongy or not releasing",cat:"Firing",what:"The trigger feels mushy or heavy, or doesn't trip the sear.",aka:"trigger heavy spongy creep pull weight trigger won't release stock screws",
+ checks:[
+  ["<b>Normal feel.</b> The trigger is a lever pivoting on a pin in the stock and trips the sear. A tester described it as spongy, breaking around six pounds.",["SSUSA74"]],
+  ["<b>Stock fit.</b> Because the trigger lives in the stock, the takedown screw and the trigger guard screws need to be snug for it to meet the sear the same way each time.",["SP"]]],
+ causes:[["Design",["SSUSA74"]],["Loose takedown or guard screws",["SP"]]],
+ parts:["Trigger","Trigger pin","Sear","Takedown screw"],
+ fixes:[["Snug the screws.",["SP"]]],
+ fig:["parts"]}
+];
+
+const FC74=[
+ ["Clear the rifle","Pull the magazine's inner tube, then work the bolt and look in the chamber.",["SSUSA74","SP"]],
+ ["Don't cock on safe","Take the safety off before pulling the bolt back.",["SSUSA74"]],
+ ["Safety","Cocked, safety on, squeeze. The hammer must not fall.",["SP"],"I found no factory check for the 74. Take care not to cycle the bolt with the safety on while testing."],
+ ["Trigger","Safety off, squeeze on a snap cap. The trigger should trip the sear cleanly.",["SSUSA74","SP"]],
+ ["Feed","Cycle two or three dummy rounds of the right cartridge from the tube.",["SP"]]
+];
+
+const FIG74={
+parts:{t:"Parts layout",c:"Schematic side view of a Winchester Model 74, muzzle to the right, with controls from both sides drawn in. Dashed lines are hidden parts. The magazine is a tube inside the buttstock, loaded through a hole on the right side of the stock.",
+ s:()=>`<svg viewBox="-60 0 920 320" role="img" aria-label="Winchester 74 side view with parts labeled">
+ <path class="f" d="M-40 140L180 120L226 120L226 180L190 180Q130 216 -40 254Z"/>
+ <path class="h" d="M-30 196L200 156M-30 206L196 166"/>
+ <path class="f" d="M226 100L400 100L400 150L226 150Z"/>
+ <rect class="f" x="400" y="108" width="440" height="16" rx="2"/>
+ <rect class="s" x="824" y="98" width="6" height="10"/>
+ <path class="f" d="M226 150L620 150Q636 150 636 162L636 172L226 180Z"/>
+ <rect class="h" x="240" y="108" width="130" height="30"/>
+ <rect class="f" x="216" y="114" width="12" height="22" rx="2"/>
+ <path class="f" d="M236 180L320 178L322 186L306 186Q300 222 270 222L256 222Q236 222 234 198Z"/>
+ <path class="s" d="M262 160L268 210" style="stroke-width:2.5"/><circle class="s" cx="262" cy="162" r="3"/>
+ <circle class="s" cx="340" cy="176" r="5"/>
+ <rect class="f" x="300" y="138" width="16" height="10" rx="2"/>
+ ${ln(196,60,220,114)}${lbl(170,54,"Bolt plunger (rear)","plunger","middle")}
+ ${ln(306,46,306,108)}${lbl(310,40,"Bolt (inside)","bolt","middle")}
+ ${ln(460,240,342,180)}${lbl(464,246,"Takedown screw","takedown","start")}
+ ${ln(380,90,310,138)}${lbl(384,86,"Safety (slides across)","safety","start")}
+ ${ln(240,262,264,206)}${lbl(240,280,"Trigger (pivots in the stock)","trigger","middle")}
+ ${ln(40,110,60,180)}${lbl(-30,104,"Magazine tube in the stock","magazine","start")}
+ ${ln(-20,290,-30,250)}${lbl(-46,306,"Inner tube at the butt","magazine","start")}
+ ${lbl(700,96,"Barrel",0)}
+ </svg>`},
+magazine:{t:"Buttstock magazine",c:"Schematic section through the buttstock. Pulling the inner tube out from the butt plate opens the loading hole on the right of the stock. Drop rounds in nose first, then push the inner tube back so its spring and follower push them forward.",
+ s:()=>`<svg viewBox="0 0 660 270" role="img" aria-label="Winchester 74 buttstock tube magazine with inner tube withdrawn">
+ <path class="f" d="M40 60L460 90L460 180L40 220Z"/>
+ <path class="s" d="M60 120L460 120M60 150L460 150" style="stroke-width:2.5"/>
+ <rect class="f" x="10" y="124" width="150" height="22" rx="4"/>
+ <path class="h" d="M160 135L170 128L180 142L190 128L200 142L210 128L220 135"/>
+ <rect class="f" x="220" y="126" width="14" height="18" rx="3"/>
+ <path class="acc" d="M250 116L300 116L300 120M250 116L250 120"/>
+ <path class="f" d="M310 128L370 128Q384 135 370 142L310 142Z"/><path class="f" d="M380 128L440 128Q454 135 440 142L380 142Z"/>
+ <path class="s" d="M460 135L520 135M508 127L520 135L508 143" style="stroke-width:2"/>
+ ${ln(275,56,275,114)}${lbl(275,46,"Loading hole (right side)")}
+ ${ln(80,238,80,148)}${lbl(90,256,"Inner tube, pulled out")}
+ ${ln(226,238,226,146)}${lbl(250,256,"Follower",0,"middle")}
+ ${ln(376,238,376,144)}${lbl(400,256,"Rounds, nose forward")}
+ ${lbl(540,128,"To the action",0,"start")}
+ </svg>`}
+};
+
+/* ================= Snake Charmer .410 ================= */
+const DSC=[
+{id:"sc-wont-open",n:"Won't open",cat:"Opening and locking",what:"The barrel won't tip down when the release is pressed.",aka:"won't open wont open barrel release stuck break open lever hinge",
+ checks:[
+  ["<b>Release.</b> It sits at the front of the trigger guard. Press it fully.",["TCBSC"]],
+  ["<b>Swollen hull.</b> A fired hull that swelled can hold the barrel. See Hull won't come out.",["SP"]],
+  ["<b>Dirt.</b> Grit or dried oil at the hinge and lockup.",["SP"]]],
+ causes:[["Release not fully pressed",["TCBSC"]],["Stuck hull",["SP"]],["Dirt or rust at the lockup",["SP"]]],
+ parts:["Barrel release","Hinge","Locking bolt"],
+ fixes:[["Clean and lightly oil the hinge and release.",["SP"]]],
+ fig:["parts"]},
+
+{id:"sc-loose",n:"Action loose when closed",cat:"Opening and locking",what:"The barrel wobbles or shows a gap at the breech when it's shut.",aka:"loose action wobble gap breech play hinge pin worn shoots loose",
+ warn:["If the action can open when fired, or the release slips under a firm push on the barrel, stop using it.",["SP"]],
+ checks:[
+  ["<b>Wiggle test.</b> Empty and closed, try to move the barrel up and down and side to side. There should be no play.",["SP"]],
+  ["<b>Breech gap.</b> Look between the breech face and the barrel. A visible gap means wear.",["SP"]],
+  ["<b>Hinge pin and locking bolt.</b> Look for wear.",["SP"]]],
+ causes:[["Worn hinge pin",["SP"]],["Worn locking surfaces",["SP"]]],
+ parts:["Hinge pin","Locking bolt","Barrel lug"],
+ fixes:[["Tightening a break action is gunsmith work.",["SP"]]],
+ fig:["lockup"]},
+
+{id:"sc-misfire",n:"Hammer falls, no bang",cat:"Firing",what:"The hammer drops and the shell doesn't fire.",aka:"misfire light strike click no bang firing pin hammer spring safety dial",
+ warn:["Keep it pointed safely and wait before opening.",["SP"]],
+ checks:[
+  ["<b>Safety dial.</b> On the Snake Charmer II, a dial on the right of the receiver blocks the hammer. Check it is set to fire.",["TCBSC","WIKISC"]],
+  ["<b>Read the primer.</b> Light dent or none.",["SP"]],
+  ["<b>Shells.</b> Try another brand. Check the barrel marking for chamber length.",["SP"]],
+  ["<b>Firing pin.</b> Clean, not broken, and springs back.",["SP"]],
+  ["<b>Hammer spring.</b> Weak or broken.",["SP"]]],
+ causes:[["Safety on (II)",["TCBSC"]],["Shells",["SP"]],["Dirty or broken firing pin",["SP"]],["Weak hammer spring",["SP"]]],
+ parts:["Safety dial","Hammer","Firing pin","Hammer spring"],
+ fixes:[["Clean the firing pin, or replace the pin or spring.",["SP"]]],
+ fig:["parts"]},
+
+{id:"sc-extract",n:"Hull won't come out",cat:"Extraction",what:"After opening, the fired hull stays in the chamber.",aka:"extract extractor stuck hull shell won't come out swollen",
+ checks:[
+  ["<b>Normal behavior.</b> The extractor lifts the hull so you can grab it. It doesn't throw it out.",["TCBSC"]],
+  ["<b>Chamber.</b> Clean it and look for rust or roughness.",["SP"]],
+  ["<b>Extractor.</b> Check it moves out when the gun opens and isn't chipped.",["SP"]],
+  ["<b>Shells.</b> Some hulls swell more than others.",["SP"]]],
+ causes:[["Dirty or rough chamber",["SP"]],["Worn extractor",["SP"]],["Swollen hulls",["SP"]]],
+ parts:["Extractor","Chamber"],
+ fixes:[["Clean the chamber. Push a stuck hull out with a wooden dowel from the muzzle, gun empty.",["SP"]]],
+ fig:["parts"]},
+
+{id:"sc-hammer",n:"Hammer won't stay cocked",cat:"Firing",what:"The hammer slips forward from full cock without a trigger pull.",aka:"hammer won't stay cocked slips falls sear notch heavy trigger",
+ warn:["A hammer that slips can fire the gun. Stop using it until repaired.",["SP"]],
+ checks:[
+  ["<b>Push test.</b> Empty, cocked: press the hammer forward with your thumb. It must not slip.",["SP"]],
+  ["<b>Trigger weight.</b> A heavy pull is normal. One Snake Charmer II measured above 8 lb.",["TCBSC"]],
+  ["<b>Sear and notch.</b> Look for wear from earlier trigger work.",["SP"]]],
+ causes:[["Worn sear or hammer notch",["SP"]],["Weak sear spring",["SP"]]],
+ parts:["Hammer","Sear","Trigger"],
+ fixes:[["Replace and fit the hammer and sear. Gunsmith work.",["SP"]]],
+ fig:["parts"]}
+];
+
+const FCSC=[
+ ["Clear the gun","Open it and look into the chamber.",["SP"]],
+ ["Lockup","Close it. No up-down or side play, no gap at the breech.",["SP"]],
+ ["Full cock holds","Cock the hammer. Press it forward with your thumb. It must not slip.",["SP"]],
+ ["Safety (Snake Charmer II)","Cocked, safety dial on, squeeze on a snap cap. The hammer must not reach the firing pin.",["TCBSC","SP"]],
+ ["Fires on trigger only","Safety off, squeeze on a snap cap. The hammer should fall cleanly.",["SP"]],
+ ["Extractor","Open the gun. The extractor should lift the snap cap or hull.",["TCBSC"]]
+];
+
+const FIGSC={
+parts:{t:"Parts layout",c:"Side view, shown open, schematic. Single-shot break action with an exposed hammer. The barrel release is at the front of the trigger guard. On the Snake Charmer II, the hammer block safety dial is on the right of the receiver.",
+ s:()=>`<svg viewBox="-40 0 860 320" role="img" aria-label="Snake Charmer break-action shotgun shown open with parts labeled">
+ <path class="f" d="M-20 150L120 130L170 130L170 190L130 190Q90 220 -20 250Z"/>
+ <path class="s" d="M10 170Q60 160 100 168Q110 186 70 192Q30 196 10 170Z" style="fill:var(--bg)"/>
+ <path class="h" d="M-10 214L110 194M-10 224L110 204"/>
+ <path class="f" d="M170 120L250 120L260 136L260 186L170 186Z"/>
+ <path class="f" d="M150 122L140 100Q138 94 146 94L156 100L170 122Z"/>
+ <circle class="s" cx="252" cy="180" r="6"/>
+ <g transform="rotate(16 252 180)"><rect class="f" x="252" y="164" width="560" height="22" rx="3"/><rect class="f" x="262" y="186" width="120" height="16" rx="3"/><rect class="f" x="252" y="162" width="10" height="26"/></g>
+ <path class="f" d="M176 186L246 186L246 192L234 192Q226 224 206 224L196 224Q180 224 178 206Z"/>
+ <path class="s" d="M196 192Q202 204 198 214" style="stroke-width:2.5"/>
+ <rect class="f" x="236" y="190" width="8" height="12" rx="2"/>
+ ${ln(150,50,148,96)}${lbl(150,44,"Hammer","hammer")}
+ ${ln(300,90,258,146)}${lbl(304,86,"Breech face and firing pin","firing pin","start")}
+ ${ln(330,250,254,182)}${lbl(334,256,"Hinge","hinge","start")}
+ ${ln(300,296,242,200)}${lbl(300,312,"Barrel release (front of guard)","release","middle")}
+ ${ln(420,140,312,200)}${lbl(424,136,"Extractor at the chamber","extractor","start")}
+ ${ln(130,290,198,210)}${lbl(110,306,"Trigger","trigger","middle")}
+ ${ln(40,252,40,214)}${lbl(-30,268,"Spare shells in the stock",0,"start")}
+ ${lbl(640,250,"Barrel",0)}
+ </svg>`},
+lockup:{t:"Lockup check",c:"Closed, schematic. Feel for play at the arrows. The barrel should not rock on the hinge, and there should be no gap between the breech face and the barrel.",
+ s:()=>`<svg viewBox="0 0 600 240" role="img" aria-label="Break action closed, showing where to check for play">
+ <path class="f" d="M60 80L200 80L210 96L210 160L60 160Z"/>
+ <rect class="f" x="212" y="96" width="360" height="26" rx="3"/>
+ <rect class="f" x="212" y="122" width="100" height="22" rx="3"/>
+ <circle class="s" cx="204" cy="150" r="6"/>
+ <path class="acc" d="M210 96L210 122"/>
+ <path class="s" d="M440 60L440 90M432 70L440 60L448 70M440 130L440 160M432 150L440 160L448 150" style="stroke-width:2"/>
+ ${ln(130,40,206,104)}${lbl(120,34,"No gap at the breech face",0)}
+ ${ln(160,200,200,154)}${lbl(160,218,"Hinge: no rocking",0)}
+ ${lbl(456,72,"Push up and down",0,"start")}
+ </svg>`}
+};
+
+/* ================= Photos and period drawings (openly licensed) ================= */
+const CCBYSA4="https://creativecommons.org/licenses/by-sa/4.0/",CCBYSA3="https://creativecommons.org/licenses/by-sa/3.0/",CCBY2="https://creativecommons.org/licenses/by/2.0/";
+const PH={
+"1911-fieldstrip":{f:"img/1911-fieldstrip.jpg",w:1200,h:704,t:"Field-stripped 1911A1",c:"A 1911-A1 pattern pistol taken down: slide, barrel bushing, slide stop, barrel and link, recoil spring with plug and guide, frame, magazine and cartridges, with the assembled pistol in the corner. Muzzle to the left.",by:"Jan Hrdonka (Hrd10), background removed by Auge=mit",lic:"CC BY-SA 4.0",lu:CCBYSA4,src:"https://commons.wikimedia.org/wiki/File:COLT_M1911A1_fieldstrip_noBG_2.jpg",ch:"Resized."},
+"1911-section":{f:"img/1911-section.jpg",w:1200,h:754,t:"Army cross-section of the 1911, 1917",c:"Drawn with the muzzle to the left. 1 receiver, 2 barrel, 3 slide, 8 slide stop, 9 rear sight, 10 front sight, 11 link, 12 link pin, 13 barrel bushing, 14 recoil spring, 15 recoil spring guide, 16 plug, 20 firing pin, 21 firing pin spring, 22 firing pin stop, 23 hammer, 24 hammer pin, 25 hammer strut, 26 hammer strut pin, 27 mainspring, 28 mainspring cap, 30 sear, 31 sear spring, 32 sear pin, 33 disconnector, 34 trigger, 35 grip safety, 36 safety lock, 37 mainspring housing, 38 housing pin, 39 housing pin retainer, 40 lanyard loop, 41 lanyard loop pin, 48 magazine catch, 50 magazine catch lock, 51 stocks, 52 stock screws, 53 screw bushings.",by:"US Army Ordnance Department, Description of the Automatic Pistol, Caliber .45, Model of 1911 (1912, revised 1914, printed 1917), Plate II. Scan retouched by Colin Douglas Howell",lic:"Public domain, US government work",src:"https://commons.wikimedia.org/wiki/File:Colt_M1911_cross-section_diagram.jpg",ch:"Resized."},
+"870-photo":{f:"img/870-photo.jpg",w:1200,h:229,t:"Remington 870",c:"A wood-stocked Remington 870, right side, muzzle to the right, with the ejection port showing.",by:"Burnyburnout",lic:"CC BY-SA 4.0",lu:CCBYSA4,src:"https://commons.wikimedia.org/wiki/File:Remington_870_Wmaster.jpg",ch:"Resized."},
+"870-patent-fig1":{f:"img/870-patent-fig1.png",w:1000,h:367,t:"Remington patent drawing, action closed",pat:1,c:"US patent 2,645,873 (Crittendon and Haskell, Remington Arms, 1953), Fig. 1: hammer cocked, breech locked. 44 is the left shell latch, which holds the shells while the action is closed; 34 the action bar lock; 19 the left action bar; 45 the trigger plate. The patent describes a pump shotgun with the 870's shell latch, carrier and action bar lock layout, but it doesn't name the model, so production parts differ in detail.",by:"Lexie R. Crittendon and Philip R. Haskell, for Remington Arms",lic:"US patent drawing, not under copyright",src:"https://patents.google.com/patent/US2645873",ch:"Cropped and turned so the muzzle points right."},
+"870-patent-fig3":{f:"img/870-patent-fig3.png",w:1000,h:394,t:"Remington patent drawing, action open",pat:1,c:"Same patent, Fig. 3: action fully open, with the trigger plate shown so the carrier and carrier dog (56) can be seen. The patent says the left latch lets a shell go only while the action is fully open, which is when the carrier is ready to lift it.",by:"Lexie R. Crittendon and Philip R. Haskell, for Remington Arms",lic:"US patent drawing, not under copyright",src:"https://patents.google.com/patent/US2645873",ch:"Cropped and turned so the muzzle points right."},
+"336-photo":{f:"img/336-photo.jpg",w:1200,h:245,t:"Marlin 336W",c:"A Marlin 336W, right side, muzzle to the right, showing the ejection port, lever and hammer.",by:"Boris Barowski",lic:"CC BY-SA 3.0 (the author also offers GFDL 1.2)",lu:CCBYSA3,src:"https://commons.wikimedia.org/wiki/File:Marlin_336W.png",ch:"Resized and saved as JPEG."},
+"1022-photo":{f:"img/1022-photo.jpg",w:1200,h:241,t:"Ruger 10/22 carbine",c:"A Ruger 10/22 carbine with hardwood stock, left side, muzzle to the left, showing the barrel band and the trigger guard, which holds the safety, bolt lock and magazine release.",by:"Dictouray at English Wikipedia",lic:"CC BY-SA 3.0 (the author also offers GFDL 1.2)",lu:CCBYSA3,src:"https://commons.wikimedia.org/wiki/File:Ruger-1022.jpg",ch:"Resized."},
+"mk1-photo":{f:"img/mk1-photo.jpg",w:474,h:294,t:"Ruger Mark I",c:"A Ruger Mark I from the US Navy museum collection, left side, muzzle to the left, with a scale card. The source photo is small.",by:"Naval History and Heritage Command",lic:"CC BY 2.0",lu:CCBY2,src:"https://commons.wikimedia.org/wiki/File:68-577-B_Pistol,_Cal_22,_US,_Ruger_MK1_(7516155658).jpg",ch:"Background trimmed."},
+"mk1-patent-fig1":{f:"img/mk1-patent-fig1.png",w:1000,h:779,t:"Ruger's 1953 patent, grip cut away",pat:1,c:"US patent 2,655,839 (William B. Ruger, 1953), Fig. 1: the original pistol with the grip cut away. The hammer strut (29) and its coiled hammer spring run down the back of the grip, behind the magazine (12), into the mainspring housing. Production pistols differ in detail, so use it to see where the strut and spring sit, not for exact parts.",by:"William B. Ruger",lic:"US patent drawing, not under copyright",src:"https://patents.google.com/patent/US2655839",ch:"Cropped, turned so the muzzle points right, and a neighboring figure blanked out."},
+"mk1-patent-fig6":{f:"img/mk1-patent-fig6.png",w:840,h:510,t:"Ruger's 1953 patent, hammer cocked",pat:1,c:"Same patent, Fig. 6: hammer (16) cocked and held by the sear (17), bolt (80) forward under the action spring (92), with the trigger (45), the trigger rod (47) and the safety parts (110 to 115).",by:"William B. Ruger",lic:"US patent drawing, not under copyright",src:"https://patents.google.com/patent/US2655839",ch:"Cropped and turned so the muzzle points right."}
+};
+const PHG={"1911":["1911-fieldstrip","1911-section"],"870":["870-photo","870-patent-fig1","870-patent-fig3"],"336":["336-photo"],"1022":["1022-photo"],"mk1":["mk1-photo","mk1-patent-fig1","mk1-patent-fig6"],"74":[],"sc":[]};
+const PHNOTE={"74":"I found no Winchester 74 photo or drawing whose license I could confirm, so this gun has only the original drawings above.","sc":"I found one Snake Charmer picture on Wikimedia Commons, but it is cut from a 1978 advertisement and the uploader's license claim couldn't be confirmed, so I left it out.","336":"No free drawing of the Marlin's internals turned up, so this gun has one photo.","1022":"No free drawing of the 10/22's internals turned up, so this gun has one photo."};
+const MAN={"870":[["RemArms 870 owner's manual (PDF)","https://www.remarms.com/sites/default/files/2026%20Revised%20OMs/870%20Manual%20RD7058%20(REV%200426).pdf"]],
+ "336":[["Marlin 336, 444 and 1895 owner's manual (PDF)","https://www.marlinfirearms.com/assets/pdfs/manual_336_444_1895_20201222.pdf"]],
+ "1022":[["Ruger 10/22 instruction manual (PDF)","https://ruger-docs.s3.amazonaws.com/_manuals/Ruger_1022.pdf"]],
+ "mk1":[["Ruger Mark II manual, closest one found (PDF scan)","https://archive.org/download/MManuals/RugerMarkIiAutoloadingPistols_text.pdf"]],
+ "1911":[["TM 9-1005-211-12, Army M1911A1 manual (scan)","https://archive.org/details/TM9-1005-211-12"]]};
+const MANNOTE={"1911":"This is the Army manual for the GI pistol. Kimber publishes its own manuals; I didn't check Kimber's site for yours.","1022":"This printing covers serial numbers 0031-00000 and up. The manual says to check Ruger.com/Manuals for the one that matches an older rifle.","mk1":"I found no Ruger manual for the Mark I online.","74":"I found no Winchester manual for the Model 74 online.","sc":"I found no maker's manual for the Snake Charmer online."};
+
+/* ================= Guns ================= */
+const GUNS=[
+ {id:"1911",name:"1911",kicker:"Kimber 1911 · .45 ACP pistol",D:D1911,FC:FC1911,FIG:FIG1911,hero:"parts",
+  cats:["All","Feeding","Firing","Extraction and ejection","Safeties","Magazine","Accuracy"],
+  ph:"Try stovepipe, click no bang, won't lock back",
+  hint:"Tap a part name to search for it. Original schematic drawing, not to scale.",
+  clear:"<b>Before any check:</b> magazine out, lock the slide back, look and feel that the chamber is empty. Keep live ammunition off the bench and use dummy rounds for tests.",
+  fcIntro:"The Army's checks for the M1911A1, in the order a bench check usually runs. Do all of them with an empty pistol after any repair, and before handing a gun back.",
+  foot:"This section covers a standard GI-pattern 1911 (5 inch, .45 ACP, internal extractor). Series 80 firing pin safeties, Swartz-type safeties such as Kimber's Series II, external extractors, short slides and other calibers change some checks, so the maker's manual for the specific pistol comes first."},
+ {id:"870",name:"Remington 870",kicker:"Pump-action shotgun",D:D870,FC:FC870,FIG:FIG870,hero:"parts",
+  cats:["All","Feeding","Extraction and ejection","Action","Firing","Safeties"],
+  ph:"Try jammed, two shells, won't open, stuck shell",
+  hint:"Tap a part name to search for it. Original schematic drawing, not to scale.",
+  clear:"<b>Before any check:</b> safety on, open the action, look and feel that the chamber and magazine tube are empty. Use dummy shells for tests.",
+  fcIntro:"A bench check built from the owner's manual and the Army's checks for older pump guns. Run it with an empty gun after any repair.",
+  foot:"Covers the Wingmaster and Express pattern 870 in 12 or 20 gauge. Magazine extensions, aftermarket triggers and the 870 DM (box magazine) change some checks."},
+ {id:"336",name:"Marlin 336",kicker:"Lever-action rifle",D:D336,FC:FC336,FIG:FIG336,hero:"parts",
+  cats:["All","Feeding","Loading","Extraction and ejection","Firing","Safeties","Action"],
+  ph:"Try carrier jam, half cock, won't eject",
+  hint:"Tap a part name to search for it. Original schematic drawing, not to scale.",
+  clear:"<b>Before any check:</b> hammer at half cock, then work the lever until the chamber and magazine are empty. Look in the chamber. Use dummy rounds for tests.",
+  fcIntro:"Marlin's manual gives no function check, so this one is built from its safety notes and common shop checks. Run it on an empty rifle.",
+  foot:"Covers the Marlin 336 in .30-30 and .35 Rem. Rifles made before the hammer block safety, and the newer Ruger-made 336s, differ in places. Check the manual that matches the rifle."},
+ {id:"1022",name:"Ruger 10/22",kicker:".22 LR autoloading rifle",D:D1022,FC:FC1022,FIG:FIG1022,hero:"parts",
+  cats:["All","Feeding","Extraction and ejection","Firing","Magazine","Safety and bolt lock","Accuracy"],
+  ph:"Try jam, stovepipe, click no bang, bolt lock",
+  hint:"Tap a part name to search for it. Original schematic drawing, not to scale.",
+  clear:"<b>Before any check:</b> safety on, magazine out first, then lock the bolt open and look in the chamber. A round left in the chamber can still fire with the magazine out.",
+  fcIntro:"Ruger's own function check from the 10/22 manual, with the rotor test added. Run it after any disassembly, before live fire.",
+  foot:"Covers the standard 10/22 carbine and Takedown. The Ruger manual used here is for serial numbers 0031-00000 and up; older rifles can differ, so match the manual to the serial number at Ruger.com/Manuals."},
+ {id:"mk1",name:"Ruger Mark I",kicker:".22 LR pistol",D:DMK1,FC:FCMK1,FIG:FIGMK1,hero:"parts",
+  cats:["All","Reassembly","Feeding","Extraction and ejection","Firing","Bolt and safety"],
+  ph:"Try bolt binds, jam, won't hold open",
+  hint:"Tap a part name to search for it. Original schematic drawing, not to scale.",
+  thin:"Thin coverage: I found no Ruger manual for the Mark I online. The reassembly steps come from the Mark II manual, which uses the same mainspring housing.",
+  clear:"<b>Before any check:</b> magazine out, pull the bolt back, look in the chamber. Use dummy rounds or snap caps for tests.",
+  fcIntro:"Built from the Mark II manual's reassembly check and common shop checks. Run it after every field strip.",
+  foot:"The Standard and Mark I were made until December 1981. Ruger may still have manuals or service for older pistols."},
+ {id:"74",name:"Winchester 74",kicker:".22 semi-auto rifle, 1939 to 1955",D:D74,FC:FC74,FIG:FIG74,hero:"parts",
+  cats:["All","Feeding","Firing","Bolt and safety"],
+  ph:"Try jammed, won't feed, bolt removal",
+  hint:"Tap a part name to search for it. Original schematic drawing, not to scale.",
+  thin:"Thin coverage: this rifle went out of production in 1955 and I found one solid article on it. Most lines here are shop practice. Parts are scarce, so go slowly.",
+  clear:"<b>Before any check:</b> pull the magazine's inner tube, work the bolt with the safety off, and look in the chamber.",
+  fcIntro:"No factory check was found. This is a cautious bench check built around the 74's known safety trap.",
+  foot:"Made in .22 Short from 1939 and .22 LR from 1940, about 406,000 rifles in all. Check which cartridge the barrel is marked for."},
+ {id:"sc",name:"Snake Charmer .410",kicker:"Single-shot break-action shotgun",D:DSC,FC:FCSC,FIG:FIGSC,hero:"parts",
+  cats:["All","Opening and locking","Firing","Extraction"],
+  ph:"Try won't open, loose, click no bang",
+  hint:"Tap a part name to search for it. Original drawing, not to scale.",
+  thin:"Thin coverage: I found no maker's manual. This section rests on an encyclopedia entry, one hobbyist's write-up and general break-action practice.",
+  clear:"<b>Before any check:</b> open the action and look into the chamber. Use snap caps for tests.",
+  fcIntro:"A general break-action bench check. Run it with an empty gun.",
+  foot:"Made from 1978, first by H. Koon, then Sporting Arms Mfg. as the Snake Charmer II, and later by others. The II added the hammer block safety. The stock holds four spare shells."}
+];
+
 /* ---------- Render ---------- */
 const $=i=>document.getElementById(i);
-const figHTML=k=>`<figure><div class="scroll">${FIG[k].s()}</div><figcaption><b>${FIG[k].t}.</b> ${FIG[k].c}</figcaption></figure>`;
+const tag=k=>k==="SP"?`<a class="tag sp" href="#src-SP">Shop practice</a>`:`<a class="tag" href="#src-${k}">${k==="KUHN"?"Kuhnhausen":k}</a>`;
+const tags=a=>a.map(tag).join("");
+let G=GUNS[0],cat="All";
+const figHTML=k=>`<figure><div class="scroll">${G.FIG[k].s()}</div><figcaption><b>${G.FIG[k].t}.</b> ${G.FIG[k].c}</figcaption></figure>`;
 const itemsHTML=(a,tagName)=>`<${tagName}>${a.map(([t,s])=>`<li>${t} ${tags(s)}</li>`).join("")}</${tagName}>`;
 const allSrc=d=>[...new Set([d.warn?.[1]||[],...d.checks.map(x=>x[1]),...d.causes.map(x=>x[1]),...d.fixes.map(x=>x[1])].flat())];
+const gunSrc=g=>{const u=new Set([...g.D.flatMap(allSrc),...g.FC.flatMap(x=>x[2])]);if(g.id==="1911")u.add("KUHN");u.add("SP");return Object.keys(S).filter(k=>u.has(k))};
 const entry=d=>`<details class="sym" id="${d.id}"><summary><h3>${d.n}</h3><span class="cat">${d.cat}</span><span class="what">${d.what}</span></summary><div class="body">
  ${d.warn?`<div class="warnbox"><b>Safety:</b> ${d.warn[0]} ${tags(d.warn[1])}</div>`:""}
  ${d.note?`<p class="flag">${d.note}</p>`:""}
@@ -493,49 +1462,73 @@ const entry=d=>`<details class="sym" id="${d.id}"><summary><h3>${d.n}</h3><span 
  <h4>Fixes</h4>${itemsHTML(d.fixes,"ul")}</div></div>
  ${d.fig.map(figHTML).join("")}
  <p class="srcline">Sources for this entry: ${allSrc(d).map(tag).join(" ")}</p></div></details>`;
-
-$("heroFig").innerHTML=FIG.parts.s();
-$("fc").innerHTML=FC.map(([h,p,s,f])=>`<li><h3>${h}</h3><p>${p} ${tags(s)}</p>${f?`<p class="flag">${f}</p>`:""}</li>`).join("");
-$("figs").innerHTML=Object.keys(FIG).map(k=>`<div><h3>${FIG[k].t}</h3>${figHTML(k)}</div>`).join("");
-$("srcs").innerHTML=Object.entries(S).map(([k,v])=>`<div class="src" id="src-${k}"><h3><span class="key">${k==="SP"?"Shop practice":k==="KUHN"?"Kuhnhausen":k}</span>${v.t}</h3><p>${v.d}</p>${v.n?`<p class="flag">${v.n}</p>`:""}${v.u?`<p><a href="${v.u}" target="_blank" rel="noopener">${v.u.replace(/^https:\/\//,"").slice(0,60)}${v.u.length>68?"…":""}</a></p>`:""}</div>`).join("");
-
-let cat="All";
-$("cats").innerHTML=CATS.map(c=>`<button class="chip" type="button" data-c="${c}" aria-pressed="${c==="All"}">${c}</button>`).join("");
 const hay=d=>(d.n+" "+d.aka+" "+d.what+" "+d.parts.join(" ")+" "+d.causes.map(x=>x[0]).join(" ")+" "+d.checks.map(x=>x[0]).join(" ")).toLowerCase().replace(/<[^>]+>/g," ");
-const H=D.map(hay);
+GUNS.forEach(g=>g.H=g.D.map(hay));
+const match=(g,i,words)=>words.every(w=>g.H[i].includes(w)||g.H[i].includes(w.replace(/'/g,"")));
+
+$("guns").insertAdjacentHTML("beforeend",GUNS.map(g=>`<button class="gun" type="button" data-g="${g.id}" aria-pressed="false">${g.name}</button>`).join(""));
+
+function setGun(id){
+ const g=GUNS.find(x=>x.id===id)||GUNS[0];
+ if(g===G&&$("gunName").textContent)return;
+ G=g;cat="All";
+ try{localStorage.setItem("gunref-gun",g.id)}catch(e){}
+ document.querySelectorAll(".gun").forEach(b=>b.setAttribute("aria-pressed",b.dataset.g===g.id));
+ $("gunName").textContent=g.name+" troubleshooting";$("kicker").textContent=g.kicker;$("which").textContent=g.name;
+ $("thin").hidden=!g.thin;$("thin").textContent=g.thin||"";
+ $("q").placeholder=g.ph;$("hint").textContent=g.hint;$("clearText").innerHTML=g.clear;$("fcIntro").textContent=g.fcIntro;
+ $("foot").innerHTML=`<p>${g.foot}</p><p>A bench reference, not a substitute for the maker's manual or a qualified gunsmith. Version 3, December 2026.</p>`;
+ $("heroFig").innerHTML=g.FIG[g.hero].s();
+ $("fc").innerHTML=g.FC.map(([h,p,s,f])=>`<li><h3>${h}</h3><p>${p} ${tags(s)}</p>${f?`<p class="flag">${f}</p>`:""}</li>`).join("");
+ $("figs").innerHTML=Object.keys(g.FIG).map(k=>`<div><h3>${g.FIG[k].t}</h3>${figHTML(k)}</div>`).join("");
+ const ph=PHG[g.id]||[];
+ $("photos").innerHTML=ph.map(k=>{const v=PH[k];return`<div><h3>${v.t}</h3><figure><a href="${v.f}" target="_blank" rel="noopener"><img src="${v.f}" width="${v.w}" height="${v.h}" loading="lazy" alt="${v.t}"></a><figcaption>${v.c}</figcaption><p class="credit">By ${v.by}. ${v.lu?`<a href="${v.lu}" target="_blank" rel="noopener">${v.lic}</a>`:v.lic}. ${v.ch} <a href="${v.src}" target="_blank" rel="noopener">Source</a></p></figure></div>`}).join("")+(PHNOTE[g.id]?`<p class="flag">${PHNOTE[g.id]}</p>`:"");
+ const mn=MAN[g.id]||[];
+ $("manuals").innerHTML=`<div class="manual"><h3>Maker's manual</h3>${mn.map(([t,u])=>`<p><a href="${u}" target="_blank" rel="noopener">${t}</a></p>`).join("")}${MANNOTE[g.id]?`<p class="${mn.length?"":"flag"}">${MANNOTE[g.id]}</p>`:""}<p>Read the manual's own safety and unloading steps before working on the gun. Where it and this page disagree, the manual wins.</p></div>`;
+ $("srcs").innerHTML=gunSrc(g).map(k=>{const v=S[k];return`<div class="src" id="src-${k}"><h3><span class="key">${k==="SP"?"Shop practice":k==="KUHN"?"Kuhnhausen":k}</span>${v.t}</h3><p>${v.d}</p>${v.n?`<p class="flag">${v.n}</p>`:""}${v.u?`<p><a href="${v.u}" target="_blank" rel="noopener">${v.u.replace(/^https:\/\//,"").slice(0,60)}${v.u.length>68?"…":""}</a></p>`:""}</div>`}).join("");
+ $("cats").innerHTML=g.cats.map(c=>`<button class="chip" type="button" data-c="${c}" aria-pressed="${c==="All"}">${c}</button>`).join("");
+ $("list").innerHTML="";
+ draw();
+}
 function draw(){
  const q=$("q").value.trim().toLowerCase().replace(/[’']/g,"'");
  const words=q.split(/\s+/).filter(Boolean);
  $("clr").style.display=q?"block":"none";
- const hits=D.filter((d,i)=>(cat==="All"||d.cat===cat)&&words.every(w=>H[i].includes(w)||H[i].includes(w.replace(/'/g,""))));
+ const hits=G.D.filter((d,i)=>(cat==="All"||d.cat===cat)&&match(G,i,words));
  const open=[...document.querySelectorAll("details.sym[open]")].map(e=>e.id);
- $("list").innerHTML=hits.length?hits.map(entry).join(""):`<div class="none">No symptom matches that. Try words like jam, stovepipe, click, lock back, or a part name such as extractor.</div>`;
+ let none=`<div class="none">No ${G.name} symptom matches that. Try words like jam, click, stuck, or a part name.`;
+ if(words.length){const other=GUNS.filter(g=>g!==G&&g.D.some((d,i)=>match(g,i,words)));if(other.length)none+=`<br>Matches on other guns:<br>${other.map(g=>`<button type="button" data-goto="${g.id}">${g.name}</button>`).join("")}`}
+ $("list").innerHTML=hits.length?hits.map(entry).join(""):none+"</div>";
  open.forEach(id=>{const e=$(id);if(e)e.open=true});
  if(hits.length===1&&words.length)$(hits[0].id).open=true;
- $("count").textContent=hits.length===D.length?`${D.length} symptoms. Tap one to open it.`:`${hits.length} of ${D.length} symptoms match.`;
+ $("count").textContent=hits.length===G.D.length?`${G.D.length} symptoms. Tap one to open it.`:`${hits.length} of ${G.D.length} symptoms match.`;
 }
-$("q").addEventListener("input",()=>{draw();if(location.hash&&!/^#(symptoms)?$/.test(location.hash)&&!D.some(d=>"#"+d.id===location.hash))go("symptoms",true)});
+$("q").addEventListener("input",()=>{draw();if(location.hash&&!/^#(symptoms|g-[\w]+)?$/.test(location.hash)&&!G.D.some(d=>"#"+d.id===location.hash))go("symptoms",true)});
 $("clr").addEventListener("click",()=>{$("q").value="";draw();$("q").focus()});
 $("cats").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;cat=b.dataset.c;document.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",x===b));draw();go("symptoms",true)});
+$("guns").addEventListener("click",e=>{const b=e.target.closest(".gun");if(!b)return;const q=$("q").value;setGun(b.dataset.g);$("q").value=q;draw();go("g-"+G.id)});
+$("list").addEventListener("click",e=>{const b=e.target.closest("[data-goto]");if(!b)return;const q=$("q").value;setGun(b.dataset.goto);$("q").value=q;draw();go("g-"+G.id)});
 function pick(q){$("q").value=q;cat="All";document.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",x.dataset.c==="All"));draw();go("symptoms",true);$("v-symptoms").scrollIntoView({behavior:"smooth",block:"start"})}
 $("heroFig").addEventListener("click",e=>{const g=e.target.closest(".pl");if(g)pick(g.dataset.q)});
 $("heroFig").addEventListener("keydown",e=>{const g=e.target.closest(".pl");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick(g.dataset.q)}});
 
 function show(v){document.querySelectorAll(".view").forEach(s=>s.hidden=s.id!=="v-"+v);document.querySelectorAll(".tabs a").forEach(a=>a.toggleAttribute("aria-current",a.dataset.v===v)&&a.setAttribute("aria-current","page"))}
-function go(v,replace){const h="#"+v;if(location.hash!==h){replace?history.replaceState(null,"",h):location.hash=h}show(v)}
+function go(v,replace){const h="#"+v;if(location.hash!==h){replace?history.replaceState(null,"",h):location.hash=h}show(v.startsWith("g-")?"symptoms":v)}
 function route(){
  const h=decodeURIComponent(location.hash.slice(1));
  document.querySelectorAll(".src.hl").forEach(x=>x.classList.remove("hl"));
- if(h.startsWith("src-")&&S[h.slice(4)]){show("sources");const el=$(h);el.classList.add("hl");el.scrollIntoView({block:"center"});return}
- if(D.some(d=>d.id===h)){show("symptoms");let el=$(h);if(!el){$("q").value="";cat="All";draw();el=$(h)}el.open=true;el.scrollIntoView({block:"start"});return}
+ if(h.startsWith("g-")){setGun(h.slice(2));show("symptoms");return}
+ if(h.startsWith("src-")&&S[h.slice(4)]){const k=h.slice(4);if(!gunSrc(G).includes(k)){const g=GUNS.find(g=>gunSrc(g).includes(k));if(g)setGun(g.id)}show("sources");const el=$(h);if(el){el.classList.add("hl");el.scrollIntoView({block:"center"})}return}
+ const owner=GUNS.find(g=>g.D.some(d=>d.id===h));
+ if(owner){setGun(owner.id);show("symptoms");let el=$(h);if(!el){$("q").value="";cat="All";draw();el=$(h)}el.open=true;el.scrollIntoView({block:"start"});return}
  show(["function-check","diagrams","sources"].includes(h)?h:"symptoms");
 }
 document.addEventListener("toggle",e=>{const d=e.target;if(d.classList?.contains("sym")&&d.open&&location.hash!=="#"+d.id)history.replaceState(null,"","#"+d.id)},true);
 addEventListener("hashchange",route);
-addEventListener("claude:export",e=>e.detail.setRows("#list",D.map(d=>({Symptom:d.n,Category:d.cat,"What it looks like":d.what,Checks:d.checks.map((x,i)=>`${i+1}. ${x[0].replace(/<[^>]+>/g,"")}`).join(" "),"Likely causes":d.causes.map(x=>x[0]).join("; "),Parts:d.parts.join(", "),Fixes:d.fixes.map(x=>x[0]).join(" "),Sources:allSrc(d).join(", ")}))));
-draw();route();
+addEventListener("claude:export",e=>e.detail.setRows("#list",GUNS.flatMap(g=>g.D.map(d=>({Firearm:g.name,Symptom:d.n,Category:d.cat,"What it looks like":d.what,Checks:d.checks.map((x,i)=>`${i+1}. ${x[0].replace(/<[^>]+>/g,"")}`).join(" "),"Likely causes":d.causes.map(x=>x[0]).join("; "),Parts:d.parts.join(", "),Fixes:d.fixes.map(x=>x[0]).join(" "),Sources:allSrc(d).join(", ")})))));
+let start="1911";try{start=localStorage.getItem("gunref-gun")||"1911"}catch(e){}
+setGun(GUNS.some(g=>g.id===start)?start:"1911");route();
 }
 </script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
