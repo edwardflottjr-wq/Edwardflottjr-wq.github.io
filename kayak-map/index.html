@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kayak map</title>
-<meta name="claude:search" content="A phone map of kayak launches on a stretch of coast, with each launch colored go, caution or no-go for every hour of the next ten days from free tide, wind and swell forecasts. It also has a navigation screen, route planning by tapping waypoints, photos pinned where they were taken, and checkable gear lists. Like a paddling conditions dashboard combined with a simple marine chart plotter.">
+<meta name="claude:search" content="A phone map of kayak launches on a stretch of coast, with each launch colored go, caution or no-go for every hour of the next ten days from free tide, wind and swell forecasts. It also has a game-style navigation screen with a level compass ball, numbered waypoints around its rim and a satellite map of the route, plus route planning by tapping waypoints, photos pinned where they were taken, and checkable gear lists. Like a paddling conditions dashboard combined with a simple marine chart plotter.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -105,10 +105,33 @@ ul.why li{margin:2px 0}
 .spotrow{display:flex;gap:10px;align-items:center;border:0;background:none;width:100%;text-align:left;padding:8px 0;border-bottom:1px solid var(--line)}
 .spotrow .dot{width:14px;height:14px}
 .spotrow div{flex:1}
-/* nav */
-.navbig{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.navbig .fact b{font-size:26px}
-#arrow{width:110px;height:110px;margin:6px auto;display:block}
+/* navigation HUD */
+#hud{position:absolute;inset:0;z-index:850;pointer-events:none;color:#fff;--glass:rgba(5,24,32,.86);--hl:#7fe3ea}
+#hud>*{pointer-events:auto}
+#hudtop{position:absolute;left:8px;right:58px;top:24px;background:var(--glass);border-left:4px solid var(--accent);border-radius:4px 12px 12px 4px;padding:7px 11px}
+#hudtop b{display:block;font:600 17px/1.2 Outfit,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hudtop span{display:block;font-size:13px;color:#c4dde1}#ht-cond{color:#dbe6ff!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ht-cond:empty{display:none!important}
+#hudwarn{position:absolute;left:8px;right:58px;top:106px;background:#b3261e;border-radius:8px;padding:6px 10px;font-weight:600;font-size:14px}
+#hudwarn.demo{background:#ffd166;color:#201600}
+#hudask{position:absolute;left:8px;right:8px;bottom:calc(var(--con,300px) + 10px);background:var(--glass);border-radius:12px;padding:8px 10px;display:flex;gap:8px;align-items:center;font-size:14px}
+#hudask span{flex:1}
+#hud .hb{border:1px solid rgba(127,227,234,.4);background:rgba(17,80,95,.75);color:#fff;border-radius:10px;min-height:46px;padding:4px 6px;font-weight:600;font-size:13px;line-height:1.15}
+#hud .hb.pri{background:var(--accent);border-color:var(--accent);color:#1d0c00}
+#hud .hb[aria-pressed=true]{border-color:var(--hl);background:#1b7486}
+#con{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(rgba(5,24,32,.55),rgba(5,24,32,.97) 20%);padding:6px 8px 8px;border-top:1px solid rgba(127,227,234,.35)}
+#turn{font:700 23px/1.15 Outfit,sans-serif;text-align:center;min-height:28px}
+#gauges{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:2px}
+.gg{display:grid;gap:18px}.gg.r{text-align:right}
+.gg small{display:block;font-size:12px;color:#b5d2d7;line-height:1.2}
+.gg b{font:700 25px/1.05 Outfit,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.gg i{font:500 13px Outfit,sans-serif;color:#c4dde1}
+#ball{display:block;width:var(--bs,226px);height:var(--bs,226px)}
+#hbtn{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:4px}
+.kme{width:44px;height:44px;transform:translate(-50%,-50%)}
+.wp.done{opacity:.5;background:#5b6b70}.wp.next{background:#fff;color:#b84700;border-color:var(--accent);width:30px;height:30px;font-size:15px}
+@media(max-height:700px){#ball{--bs:190px}.gg{gap:10px}.gg b{font-size:22px}}
+@media(orientation:landscape) and (max-height:520px){#con{left:auto;width:52%;top:0;border-top:0;border-left:1px solid rgba(127,227,234,.35);background:rgba(5,24,32,.9);display:flex;flex-direction:column;justify-content:center}#ball{--bs:min(170px,46vh)}#hudtop,#hudwarn{right:calc(52% + 56px)}#hudask{right:calc(52% + 8px);bottom:10px}#turn{font-size:19px}}
+body.nav header h1{display:none}body.nav #toast{top:148px}#toast{width:max-content}
 /* gear */
 .gl{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:12px;overflow:hidden}
 .gl summary{list-style:none;display:flex;gap:8px;align-items:center;padding:12px 14px;font-family:Outfit;font-size:18px;font-weight:600;cursor:pointer}
@@ -166,7 +189,21 @@ table.src td{border-top:1px solid var(--line);padding:6px 4px;vertical-align:top
   <section class="panel hidden" id="listpanel"><div class="grip"><h2 id="lp-title">Spots</h2><button class="x" data-close="listpanel" aria-label="Close">×</button></div><div class="body" id="lp-body"></div></section>
 
   <!-- Navigate -->
-  <section class="panel hidden" id="navpanel"><div class="grip"><h2>Navigate</h2></div><div class="body" id="nav-body"></div></section>
+  <div id="hud" class="hidden">
+    <div id="hudtop"><b id="ht-name">No target yet</b><span id="ht-sub">Tap Target to pick a route or spot.</span><span id="ht-cond"></span></div>
+    <div id="hudwarn" class="hidden" role="alert"></div>
+    <div id="hudask" class="hidden"><span>Go to the point you tapped?</span><button class="hb pri" id="ask-yes">Go here</button><button class="hb" id="ask-no">No</button></div>
+    <div id="con">
+      <div id="turn" aria-live="off">Tap Start</div>
+      <div id="gauges">
+        <div class="gg"><div><small>Speed</small><b id="g-spd">--</b> <i>kt</i></div><div><small>To waypoint</small><b id="g-dist">--</b> <i id="g-distu"></i></div></div>
+        <canvas id="ball" role="img" aria-label="Compass ball"></canvas>
+        <div class="gg r"><div><small>Time to go</small><b id="g-eta">--</b> <i id="g-etau"></i></div><div><small id="g-offl">Off line</small><b id="g-off">--</b> <i id="g-offu"></i></div></div>
+      </div>
+      <div id="hbtn"><button class="hb pri" id="h-go">Start</button><button class="hb" id="h-tgt">Target</button><button class="hb" id="h-fol" aria-pressed="true">Follow</button><button class="hb" id="h-mark">Mark spot</button><button class="hb" id="h-back">Back track</button></div>
+    </div>
+  </div>
+  <section class="panel hidden" id="navpanel"><div class="grip"><h2>Target and compass</h2><button class="x" data-close="navpanel" aria-label="Close">×</button></div><div class="body" id="nav-body"></div></section>
   <!-- Routes -->
   <section class="panel hidden" id="routepanel"><div class="grip"><h2 id="rt-title">Routes</h2></div><div class="body" id="rt-body"></div></section>
   <!-- Photos -->
@@ -188,6 +225,7 @@ table.src td{border-top:1px solid var(--line);padding:6px 4px;vertical-align:top
 <input type="file" id="photoin" accept="image/*" multiple class="hidden">
 <input type="file" id="importin" accept="application/json,.json" class="hidden">
 
+<script id="wmmdata" type="application/json">{"g":[[-29351.8,-1410.8],[-2556.6,2951.1,1649.3],[1361,-2404.1,1243.8,453.6],[895,799.5,55.7,-281.1,12.1],[-233.2,368.9,187.2,-138.7,-142,20.9],[64.4,63.8,76.9,-115.7,-40.9,14.9,-60.7],[79.5,-77,-8.8,59.3,15.8,2.5,-11.1,14.2],[23.2,10.8,-17.5,2,-21.7,16.9,15,-16.8,0.9],[4.6,7.8,3,-0.2,-2.5,-13.1,2.4,8.6,-8.7,-12.9],[-1.3,-6.4,0.2,2,-1,-0.6,-0.9,1.5,0.9,-2.7,-3.9],[2.9,-1.5,-2.5,2.4,-0.6,-0.1,-0.6,-0.1,1.1,-1,-0.2,2.6],[-2,-0.2,0.3,1.2,-1.3,0.6,0.6,0.5,-0.1,-0.4,-0.2,-1.3,-0.7]],"h":[[0,4545.4],[0,-3133.6,-815.1],[0,-56.6,237.5,-549.5],[0,278.6,-133.9,212,-375.6],[0,45.4,220.2,-122.9,43,106.1],[0,-18.4,16.8,48.8,-59.8,10.9,72.7],[0,-48.9,-14.4,-1,23.4,-7.4,-25.1,-2.3],[0,7.1,-12.6,11.4,-9.7,12.7,0.7,-5.2,3.9],[0,-24.8,12.2,8.3,-3.3,-5.2,7.2,-0.6,0.8,10],[0,3.3,0,2.4,5.3,-9.1,0.4,-4.2,-3.8,0.9,-9.1],[0,0,2.9,-0.6,0.2,0.5,-0.3,-1.2,-1.7,-2.9,-1.8,-2.3],[0,-1.3,0.7,1,-1.4,0,0.6,-0.1,0.8,0.1,-1,0.1,0.2]],"gt":[[12,9.7],[-11.6,-5.2,-8],[-1.3,-4.2,0.4,-15.6],[-1.6,-2.4,-6,5.6,-7],[0.6,1.4,0,0.6,2.2,0.9],[-0.2,-0.4,0.9,1.2,-0.9,0.3,0.9],[0,-0.1,-0.1,0.5,-0.1,-0.8,-0.8,0.8],[-0.1,0.2,0,0.5,-0.1,0.3,0.2,0,0.2],[0,-0.1,0.1,0.3,-0.3,0,0.3,-0.1,0.1,-0.1],[0.1,0,0.1,0.1,0,-0.3,0,-0.1,-0.1,0,0],[0,0,0,0,0,-0.1,0,0,-0.1,-0.1,-0.1,-0.1],[0,0,0,0,0,0,0.1,0,0,0,-0.1,0,-0.1]],"ht":[[0,-21.5],[0,-27.7,-12.1],[0,4,-0.3,-4.1],[0,-1.1,4.1,1.6,-4.4],[0,-0.5,2.2,0.4,1.7,1.9],[0,0.3,-1.6,-0.4,0.9,0.7,0.9],[0,0.6,0.5,-0.8,0,-1,0.6,-0.2],[0,-0.2,0.5,-0.4,0.4,-0.5,-0.6,0.3,0.2],[0,-0.3,0.3,-0.3,0.3,0.2,-0.1,-0.2,0.4,0.1],[0,0,0,-0.2,0.1,-0.1,0.1,0,-0.1,0.2,0],[0,0,0.1,0,0.1,0,0,0.1,0,0,0,0],[0,0,0,-0.1,0.1,0,0,0,0,0,0,0,-0.1]]}</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
@@ -358,6 +396,17 @@ function parseTiff(v,t){
       if(g[1]&&val(g[1])==='S')lat=-lat;if(g[3]&&val(g[3])==='W')lon=-lon;if(isFinite(lat)&&isFinite(lon)&&!(lat===0&&lon===0)){out.lat=lat;out.lon=lon}}}
   return out;
 }
+const wrap180=d=>((d%360)+540)%360-180;
+/* metres off the line a->b, + is right of the line when heading to b */
+function crossTrack(a,b,p){const k=Math.cos(a[0]*Math.PI/180)*111320,m=110950;
+  const bx=(b[1]-a[1])*k,by=(b[0]-a[0])*m,px=(p[1]-a[1])*k,py=(p[0]-a[0])*m,L=Math.hypot(bx,by);return L<1?null:(px*by-py*bx)/L}
+/* drop track points that stay within tol metres of the line between their neighbours */
+function thinTrack(pts,tol){if(pts.length<3)return pts.slice();const keep=new Set([0,pts.length-1]),st=[[0,pts.length-1]];
+  while(st.length){const [i,j]=st.pop();let bi=-1,bd=tol;for(let k=i+1;k<j;k++){const d=segDist(pts[k],pts[i],pts[j]);if(d>bd){bd=d;bi=k}}if(bi>0){keep.add(bi);st.push([i,bi],[bi,j])}}
+  return pts.filter((_,i)=>keep.has(i))}
+function segDist(p,a,b){const k=Math.cos(a[0]*Math.PI/180)*111320,m=110950,bx=(b[1]-a[1])*k,by=(b[0]-a[0])*m,px=(p[1]-a[1])*k,py=(p[0]-a[0])*m,L=bx*bx+by*by;
+  const t=L?Math.max(0,Math.min(1,(px*bx+py*by)/L)):0;return Math.hypot(px-t*bx,py-t*by)}
+function ahead(lat,lon,brg,m){const t=Math.PI/180;return [lat+m*Math.cos(brg*t)/110950,lon+m*Math.sin(brg*t)/(111320*Math.cos(lat*t))]}
 /*LOGIC-END*/
 
 /* ================= STORAGE ================= */
@@ -387,7 +436,7 @@ const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:
 const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Imagery &copy; Esri'});
 (S.layer==='sat'?sat:osm).addTo(map);
 L.control.layers({'Map':osm,'Satellite':sat},null,{position:'topright'}).addTo(map);
-map.on('baselayerchange',e=>{S.layer=e.layer===sat?'sat':'osm';LS.set('settings',S)});
+map.on('baselayerchange',e=>{if(autoSat)return;S.layer=e.layer===sat?'sat':'osm';LS.set('settings',S)});
 const spotLayer=L.layerGroup().addTo(map),photoLayer=L.layerGroup().addTo(map),routeLayer=L.layerGroup().addTo(map),navLayer=L.layerGroup().addTo(map);
 const markers={};
 
@@ -487,7 +536,7 @@ function showSpot(id,keep){
   h+=`<div class="note warn">Water here is cold year-round. Dress for a swim, with a wetsuit or drysuit. This is a planning aid: check conditions yourself at the launch.</div>`;
   $('sp-body').innerHTML=h;$('spotpanel').classList.remove('hidden');
   $('sp-body').querySelector('.heat').onclick=e=>{const b=e.target.closest('button[data-k]');if(b){selKey=b.dataset.k;buildDays();render()}};
-  $('sp-nav').onclick=()=>{navTarget={lat:s.lat,lon:s.lon,name:s.name};switchTab('nav')};
+  $('sp-nav').onclick=()=>{switchTab('nav');pickTarget('s:'+s.id)};
   $('sp-route').onclick=()=>{switchTab('route');newRoute([[s.lat,s.lon]])};
   if(!keep)map.panTo([s.lat,s.lon]);
 }
@@ -506,93 +555,295 @@ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{$(b.dataset.
 
 /* ================= TABS ================= */
 function switchTab(t){
+  if(tab==='nav'&&t!=='nav')leaveNav();
   tab=t;document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
   const show=(id,on)=>$(id).classList.toggle('hidden',!on);
-  show('timebar',t==='cond');show('spotpanel',t==='cond'&&!!openSpot);if(t!=='cond')show('listpanel',false);
-  show('navpanel',t==='nav');show('routepanel',t==='route');show('photopanel',t==='photo');show('gearpage',t==='gear');show('morepage',t==='more');
+  document.body.classList.toggle('nav',t==='nav');show('timebar',t==='cond');show('spotpanel',t==='cond'&&!!openSpot);if(t!=='cond')show('listpanel',false);
+  show('navpanel',false);show('hud',t==='nav');show('routepanel',t==='route');show('photopanel',t==='photo');show('gearpage',t==='gear');show('morepage',t==='more');
   if(t==='nav')renderNav();if(t==='route')renderRoute();if(t==='photo')renderPhotos();if(t==='gear')renderGear();if(t==='more')renderMore();
   setTimeout(()=>map.invalidateSize(),50);
 }
 document.querySelector('nav.tabs').onclick=e=>{const b=e.target.closest('button');if(b)switchTab(b.dataset.tab)};
 
-/* ================= NAVIGATION ================= */
-let pos=null,watch=null,heading=null,follow=true,navTarget=null,navRoute=null,navIdx=0;
-let meMk=null,accC=null,tgtMk=null,tgtLine=null;
+/* ================= NAVIGATION HUD ================= */
+let pos=null,watch=null,follow=true,navTarget=null,navRoute=null,navIdx=0,legFrom=null;
+let track=LS.get('track',[]),demo=null,askPt=null,lastTap=0,arrived=false;
+const meLayer=L.layerGroup().addTo(map);let meMk=null,accC=null,crsLine=null,trkLine=null;
+
+/* --- sensors: same orientation math as Sky view --- */
+const D2R=Math.PI/180;
+const OR={have:false,last:0,off:null,ios:false,acc:null,hdg:null,up:[0,.7,.714]};
+let listening=false;
+/* World Magnetic Model 2025 (NOAA/BGS), from Sky view. Degrees east of true north. */
+const WMM=JSON.parse($('wmmdata').textContent);
+function declination(lat,lon,when){
+  const y0=new Date(Date.UTC(when.getUTCFullYear(),0,1)),y1=new Date(Date.UTC(when.getUTCFullYear()+1,0,1));
+  const dt=when.getUTCFullYear()+(when-y0)/(y1-y0)-2025,N=12,a=6378.137,b=6356.7523142,r0=6371.2,g=[],h=[];
+  for(let n=1;n<=N;n++){g[n]=[];h[n]=[];for(let m=0;m<=n;m++){g[n][m]=WMM.g[n-1][m]+dt*WMM.gt[n-1][m];h[n][m]=WMM.h[n-1][m]+dt*WMM.ht[n-1][m]}}
+  const la=lat*D2R,lo=lon*D2R,sl=Math.sin(la),cl=Math.cos(la),theta=Math.atan2(cl*a*a,sl*b*b);
+  const r=Math.sqrt((a**4-(a**4-b**4)*sl*sl)/(a*a-(a*a-b*b)*sl*sl)),c=Math.cos(theta),s=Math.sin(theta),invS=1/(s||1e-8),P=[],DP=[];
+  for(let n=0;n<=N;n++){P[n]=new Array(N+1).fill(0);DP[n]=new Array(N+1).fill(0)}
+  P[0][0]=1;P[1][1]=s;DP[1][1]=c;P[1][0]=c;DP[1][0]=-s;
+  for(let n=2;n<=N;n++){const k=Math.sqrt((2*n-1)/(2*n));P[n][n]=P[n-1][n-1]*s*k;DP[n][n]=(DP[n-1][n-1]*s+P[n-1][n-1]*c)*k}
+  for(let m=0;m<=N;m++)for(let n=Math.max(m+1,2);n<=N;n++){const r1=Math.sqrt((n-1)*(n-1)-m*m),r2=1/Math.sqrt(n*n-m*m);
+    P[n][m]=(P[n-1][m]*c*(2*n-1)-P[n-2][m]*r1)*r2;DP[n][m]=((DP[n-1][m]*c-P[n-1][m]*s)*(2*n-1)-DP[n-2][m]*r1)*r2}
+  let BR=0,BT=0,BP=0;const f0=r0/r;let fn=f0*f0;
+  for(let n=1;n<=N;n++){let c1=0,c2=0,c3=0;for(let m=0;m<=n;m++){const cm=Math.cos(m*lo),sm=Math.sin(m*lo),t=g[n][m]*cm+h[n][m]*sm;c1+=t*P[n][m];c2+=t*DP[n][m];c3+=m*(g[n][m]*sm-h[n][m]*cm)*P[n][m]}
+    fn*=f0;BR+=(n+1)*c1*fn;BT-=c2*fn;BP+=c3*fn*invS}
+  const psi=theta-(Math.PI/2-la);return Math.atan2(BP,-BT*Math.cos(psi)-BR*Math.sin(psi))/D2R;
+}
+// follow the top of the phone, and shift to where the back points only as the phone nears upright
+const lean=u=>Math.max(0,Math.min(1,(u-.75)/.2));
+let decl=declination(39.4457,-123.8053,new Date());
+const unit=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l]};
+function devMat(a,b,g){a*=D2R;b*=D2R;g*=D2R;const ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),cg=Math.cos(g),sg=Math.sin(g);
+  return [[ca*cg-sa*sb*sg,-sa*cb,ca*sg+sa*sb*cg],[sa*cg+ca*sb*sg,ca*cb,sa*sg-ca*sb*cg],[-cb*sg,sb,cb*cg]]}
+const mul=(m,v)=>m.map(r=>r[0]*v[0]+r[1]*v[1]+r[2]*v[2]);
+const azOf=v=>(Math.atan2(v[0],v[1])/D2R+360)%360;
+function scrAngle(){return screen.orientation&&typeof screen.orientation.angle==='number'?screen.orientation.angle:(typeof window.orientation==='number'?window.orientation:0)}
+function onOrient(e){
+  if(e.alpha==null||e.beta==null||e.gamma==null)return;
+  const m=devMat(e.alpha,e.beta,e.gamma),th=scrAngle()*D2R,sU=[Math.sin(th),Math.cos(th),0],sR=[Math.cos(th),-Math.sin(th),0];
+  const g=m[2]; // world up, in phone axes
+  const up=[g[0]*sR[0]+g[1]*sR[1],g[0]*sU[0]+g[1]*sU[1],g[2]];
+  OR.up=unit(OR.up.map((v,i)=>v+(up[i]-v)*.25));
+  let az=azOf(mul(m,[sU[0],sU[1],-lean(up[1])]))+decl;
+  if(typeof e.webkitCompassHeading==='number'&&!isNaN(e.webkitCompassHeading)&&!(e.webkitCompassAccuracy<0)){
+    // iPhone: alpha starts anywhere. Tie it to the compass, but only while the phone is not on edge.
+    OR.ios=true;OR.acc=e.webkitCompassAccuracy;const good=Math.abs(e.beta)<75&&Math.abs(e.gamma)<40;
+    if(good||OR.off==null){const o=wrap180(e.webkitCompassHeading-azOf(mul(m,good?[0,1,0]:[0,1,-1])));OR.off=OR.off==null?o:wrap180(OR.off+wrap180(o-OR.off)*.06)}
+  }else if(!e.absolute&&!OR.ios)return void(OR.have=false);
+  if(OR.off!=null)az+=OR.off;
+  az=(az+(S.cal||0)+720)%360;
+  OR.hdg=OR.hdg==null||!OR.have?az:(OR.hdg+wrap180(az-OR.hdg)*.25+360)%360;
+  OR.have=true;OR.last=Date.now();
+}
+async function startCompass(){
+  try{if(typeof DeviceOrientationEvent==='undefined'){toast('No compass here. The arrow uses your GPS course once you move.',4000);return}
+    if(typeof DeviceOrientationEvent.requestPermission==='function'&&await DeviceOrientationEvent.requestPermission()!=='granted'){toast('Compass turned down. The arrow uses your GPS course once you move.',4500);return}
+    if(!listening){listening=true;window.addEventListener('ondeviceorientationabsolute' in window?'deviceorientationabsolute':'deviceorientation',onOrient,true)}
+  }catch(e){toast('Compass not available. The arrow uses your GPS course once you move.',4000)}
+}
 function startGPS(){
   if(!navigator.geolocation){toast('This browser has no GPS access.');return}
   if(watch!=null)return;
-  watch=navigator.geolocation.watchPosition(p=>{pos={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,spd:p.coords.speed,crs:p.coords.heading,t:p.timestamp};drawMe();if(tab==='nav'&&document.activeElement!==$('tgtsel'))renderNav(true)},
-    err=>{toast(err.code===1?'Location permission was turned down. Allow it in Settings > Safari > Location.':'Could not get your position.',4500);watch=null},{enableHighAccuracy:true,maximumAge:3000,timeout:20000});
+  watch=navigator.geolocation.watchPosition(p=>{if(!demo)gotPos({lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,spd:p.coords.speed,crs:p.coords.heading,t:Date.now()})},
+    err=>{if(err.code===1){toast('Location is turned off for this app. Allow it in Settings > Privacy & Security > Location Services > Safari Websites.',6000);stopGPS();if(tab==='nav')updHud()}},{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
 }
 function stopGPS(){if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null}
-async function startCompass(){
-  try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted'){toast('Compass permission was turned down.');return}}
-    const h=e=>{let hd=null;if(e.webkitCompassHeading!=null)hd=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)hd=(360-e.alpha)%360;if(hd!=null){heading=hd;if(tab==='nav')updArrow()}};
-    window.addEventListener('deviceorientationabsolute',h,true);window.addEventListener('deviceorientation',h,true);toast('Compass on. Hold the phone flat.');
-  }catch(e){toast('Compass not available here.')}
+let wake=null;
+async function keepAwake(on){try{if(on&&navigator.wakeLock&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null)}else if(!on&&wake){await wake.release();wake=null}}catch(e){wake=null}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(watch!=null||demo)&&tab==='nav')keepAwake(true)});
+
+/* --- position and progress --- */
+function gotPos(p){
+  if((p.spd==null||isNaN(p.spd))&&pos&&p.t>pos.t&&p.t-pos.t<15000){const v=hav(pos.lat,pos.lon,p.lat,p.lon)/((p.t-pos.t)/1000);if(p.acc<25&&v<8)p.spd=(pos.spd||0)*.6+v*.4}
+  const first=!pos;pos=p;if(first&&!demo&&tab==='nav'&&map.getZoom()<15)map.setZoom(16,{animate:false});if(!demo)decl=declination(p.lat,p.lon,new Date());
+  const tr=demo?demo.track:track,l=tr[tr.length-1];
+  if(p.acc<=40&&tab_nav_on()&&(!l||hav(l[0],l[1],p.lat,p.lon)>8)){tr.push([+p.lat.toFixed(6),+p.lon.toFixed(6),p.t]);
+    if(!demo){if(track.length>4000)track=thinTrack(track,4);LS.set('track',track)}drawTrack()}
+  if(navTarget&&!legFrom){legFrom=[p.lat,p.lon];drawTarget()}
+  if(navTarget&&!arrived&&p.acc<=60&&hav(p.lat,p.lon,navTarget.lat,navTarget.lon)<30){
+    if(navRoute&&navIdx<navRoute.pts.length-1){navIdx++;setRouteTarget();toast('Reached '+navIdx+'. Next: waypoint '+(navIdx+1),4000)}
+    else{arrived=true;toast('You have arrived',5000)}}
+  drawMe();if(tab==='nav')updHud();
 }
+function tab_nav_on(){return watch!=null||!!demo}
+function setRouteTarget(){const p=navRoute.pts[navIdx];arrived=false;legFrom=navIdx?navRoute.pts[navIdx-1]:(pos?[pos.lat,pos.lon]:null);navTarget={lat:p[0],lon:p[1],name:navRoute.name,sel:'r:'+navRoute.id};drawTarget()}
+function setPoint(t){navRoute=null;navIdx=0;arrived=false;navTarget=t;legFrom=pos?[pos.lat,pos.lon]:null;drawTarget()}
+function curHeading(){
+  if(demo&&!(OR.have&&Date.now()-OR.last<2000))return {v:demo.hdg,src:'demo'};
+  if(OR.have&&Date.now()-OR.last<2000)return {v:OR.hdg,src:'compass'};
+  if(pos&&pos.crs!=null&&!isNaN(pos.crs)&&pos.spd>0.5&&Date.now()-pos.t<10000)return {v:pos.crs,src:'GPS course'};return null}
+const stale=()=>pos&&Date.now()-pos.t>15000;
+
+/* --- map drawing --- */
+const cssIcon=html=>L.divIcon({className:'',iconSize:null,html});
 function drawMe(){
   if(!pos)return;const ll=[pos.lat,pos.lon];
-  if(!meMk){meMk=L.marker(ll,{icon:L.divIcon({className:'',iconSize:null,html:'<div class="me"></div>'}),interactive:false}).addTo(navLayer);accC=L.circle(ll,{radius:pos.acc,weight:1,color:'#2a7fff',fillOpacity:.08,interactive:false}).addTo(navLayer)}
+  if(!meMk){accC=L.circle(ll,{radius:pos.acc,weight:1,color:'#7fe3ea',fillOpacity:.1,interactive:false}).addTo(meLayer);
+    meMk=L.marker(ll,{interactive:false,zIndexOffset:900,icon:cssIcon('<svg class="kme" viewBox="-22 -22 44 44"><g id="kmeg"><path d="M0-20L5-7V8L0 20L-5 8V-7Z" fill="#ff7a1a" stroke="#fff" stroke-width="2"/><ellipse rx="2.6" ry="5" fill="#0b3442"/></g></svg>')}).addTo(meLayer)}
   else{meMk.setLatLng(ll);accC.setLatLng(ll).setRadius(pos.acc)}
-  if(follow&&tab==='nav')map.panTo(ll,{animate:false});
-  drawTarget();
+  // line of travel: where you will be in 5 minutes at this speed and course
+  if(crsLine){meLayer.removeLayer(crsLine);crsLine=null}
+  const c=pos.crs!=null&&!isNaN(pos.crs)?pos.crs:null;
+  if(c!=null&&pos.spd>0.4&&!stale())crsLine=L.polyline([ll,ahead(pos.lat,pos.lon,c,pos.spd*300)],{color:'#7fe3ea',weight:3,opacity:.95,interactive:false}).addTo(meLayer);
+  if(follow&&tab==='nav')centerMe();
 }
+function centerMe(){if(!pos)return;const z=map.getZoom(),wide=innerWidth>innerHeight&&innerHeight<=520,c=$('con'),off=wide?[c.offsetWidth/2,0]:[0,(c.offsetHeight-60)/2];
+  const p=map.project([pos.lat,pos.lon],z);map.setView(map.unproject([p.x+off[0],p.y+off[1]],z),z,{animate:false})}
+function drawTrack(){if(trkLine){meLayer.removeLayer(trkLine);trkLine=null}const tr=demo?demo.track:track;if(tr.length>1)trkLine=L.polyline(tr.map(p=>[p[0],p[1]]),{color:'#ffffff',weight:3,opacity:.75,dashArray:'2 7',interactive:false}).addTo(meLayer)}
 function drawTarget(){
-  if(tgtMk){navLayer.removeLayer(tgtMk);tgtMk=null}if(tgtLine){navLayer.removeLayer(tgtLine);tgtLine=null}
-  if(!navTarget)return;
-  tgtMk=L.marker([navTarget.lat,navTarget.lon],{icon:L.divIcon({className:'',iconSize:null,html:'<div class="tgt"></div>'}),interactive:false}).addTo(navLayer);
-  if(pos)tgtLine=L.polyline([[pos.lat,pos.lon],[navTarget.lat,navTarget.lon]],{color:'#ff7a1a',weight:3,dashArray:'6 6',interactive:false}).addTo(navLayer);
+  navLayer.clearLayers();if(!navTarget)return;
+  const li=(pts,o)=>pts.length>1&&L.polyline(pts,Object.assign({interactive:false,color:'#ff7a1a'},o)).addTo(navLayer);
+  if(navRoute){const P=navRoute.pts;li(P.slice(0,navIdx+(navIdx?0:1)),{weight:3,opacity:.4});li(P.slice(navIdx),{weight:4,opacity:.75})}
+  if(legFrom){li([legFrom,[navTarget.lat,navTarget.lon]],{color:'#201000',weight:9,opacity:.45});li([legFrom,[navTarget.lat,navTarget.lon]],{weight:5})}
+  if(navRoute)navRoute.pts.forEach((p,i)=>L.marker(p,{interactive:false,icon:cssIcon(`<div class="wp${i<navIdx?' done':i===navIdx?' next':''}">${i+1}</div>`)}).addTo(navLayer));
+  else L.marker([navTarget.lat,navTarget.lon],{interactive:false,icon:cssIcon('<div class="tgt"></div>')}).addTo(navLayer);
 }
-function curHeading(){if(heading!=null)return {v:heading,src:'compass'};if(pos&&pos.crs!=null&&!isNaN(pos.crs)&&pos.spd>0.4)return {v:pos.crs,src:'GPS course'};return null}
-function updArrow(){
-  const a=$('arrow');if(!a)return;const hd=curHeading();
-  if(!pos||!navTarget){a.style.opacity=.3;return}
-  const br=bearing(pos.lat,pos.lon,navTarget.lat,navTarget.lon);const rot=hd?br-hd.v:br;
-  a.querySelector('g').setAttribute('transform',`rotate(${rot} 50 50)`);a.style.opacity=1;
-  const hl=$('hdg');if(hl)hl.textContent=hd?`${nf0(hd.v)}\u00b0 (${hd.src})`:'--';
-  const ar=$('arrowlbl');if(ar)ar.textContent=hd?'Arrow points to the target from where the phone faces.':'No heading yet: arrow points to the target with north up.';
+
+/* --- readouts --- */
+function distTxt(m){return m<300?[nf0(m*3.28084),'ft']:m*M2MI<10?[(m*M2MI).toFixed(2),'mi']:[nf0(m*M2MI),'mi']}
+function durTxt(h){return h<1?[nf0(h*60),'min']:h<100?[`${Math.floor(h)}:${String(Math.floor(h*60%60)).padStart(2,'0')}`,'h']:['--','']}
+let hudMark=0,wind=null;
+function updHud(){
+  const run=tab_nav_on(),hd=curHeading(),old=stale(),set=(i,v)=>{const e=$(i);if(e.textContent!==v)e.textContent=v};
+  set('h-go',run?'Stop':'Start');$('h-go').classList.toggle('pri',!run);$('h-fol').setAttribute('aria-pressed',follow);
+  const sp=pos&&!old&&run&&pos.spd!=null&&!isNaN(pos.spd)?pos.spd*1.943844:null;set('g-spd',sp==null?'--':sp.toFixed(1));
+  let turn=!run?'Tap Start':!pos?'Finding you':'Pick a target',dt=['--',''],et=['--',''],of=['--',''],ofl='Off line';
+  if(navTarget){
+    set('ht-name',navRoute?`Waypoint ${navIdx+1} of ${navRoute.pts.length}, ${navRoute.name}`:navTarget.name);
+    if(pos){const d=hav(pos.lat,pos.lon,navTarget.lat,navTarget.lon),b=bearing(pos.lat,pos.lon,navTarget.lat,navTarget.lon),rest=navRoute?routeLen(navRoute.pts.slice(navIdx)):0;
+      dt=distTxt(d);const use=sp&&sp>.5?sp:S.speed;et=durTxt(d*M2NM/use);
+      set('ht-sub',`Steer ${nf0(b)%360}\u00b0 ${compass(b)}`+(navRoute&&navIdx<navRoute.pts.length-1?`, ${distTxt(d+rest).join(' ')} to the end`:''));
+      if(legFrom){const x=crossTrack(legFrom,[navTarget.lat,navTarget.lon],[pos.lat,pos.lon]);if(x!=null){of=distTxt(Math.abs(x));if(Math.abs(x)>=5)ofl=x>0?'Right of line':'Left of line'}}
+      if(run){if(arrived)turn='You have arrived';else if(!hd)turn=`Steer ${nf0(b)%360}\u00b0 ${compass(b)}`;else{const r=wrap180(b-hd.v),a=Math.abs(r);turn=a<8?'On course':a>150?'Turn around':`${r>0?'Right':'Left'} ${nf0(a)}\u00b0`}}
+    }else{set('ht-sub',run?'Waiting for GPS':'Tap Start for distance and direction.');if(run)turn='Finding you'}
+  }else{set('ht-name','No target yet');set('ht-sub','Tap Target, or tap the map.')}
+  if(old&&run)turn='No GPS fix';
+  set('turn',turn);set('g-dist',dt[0]);set('g-distu',dt[1]);set('g-eta',et[0]);set('g-etau',et[1]);set('g-off',of[0]);set('g-offu',of[1]);set('g-offl',ofl);
+  // forecast for the nearest rated spot, only if it is close enough to mean something
+  let cond='';wind=null;if(pos){const ns=nearestSpot(pos.lat,pos.lon);if(ns.dist<16000){const r=rateHour(ns.spot,S.boat,nowKey(),D);if(r.w&&r.w.wd!=null)wind=r.w.wd;
+    cond=r.w?`${lvlWord(r)} \u2022 wind ${nf0(r.w.ws)} kt ${compass(r.w.wd)}${r.t?` \u2022 tide ${r.t.dir||nf1(r.t.h)+' ft'}`:''}`:'No forecast loaded'}}
+  set('ht-cond',cond);
+  const w=$('hudwarn');let msg='';
+  if(demo)msg='DEMO. This is not your position.';
+  else if(run&&old)msg=`GPS lost ${nf0((Date.now()-pos.t)/1000)} s ago. Position is old.`;
+  else if(run&&pos&&pos.acc>50)msg=`Weak GPS, good to about ${nf0(pos.acc*3.28084)} ft.`;
+  else if(run&&hd&&hd.src==='compass'&&OR.acc>25)msg=`Compass unsure (\u00b1${nf0(OR.acc)}\u00b0). Move it away from metal and magnets.`;
+  else if(run&&hd&&hd.src==='GPS course')msg='No compass. Arrow uses your direction of travel.';
+  w.classList.toggle('hidden',!msg);w.classList.toggle('demo',!!demo);if(w.textContent!==msg)w.textContent=msg;
+  const g=$('kmeg');if(g)g.setAttribute('transform',`rotate(${hd?hd.v.toFixed(0):0})`);
+  document.documentElement.style.setProperty('--con',$('con').offsetHeight+'px');
 }
-function renderNav(live){
-  if(navRoute&&pos&&navTarget){const d=hav(pos.lat,pos.lon,navTarget.lat,navTarget.lon);if(d<40&&navIdx<navRoute.pts.length-1){navIdx++;setRouteTarget();toast('Waypoint reached. Next: '+(navIdx+1))}}
-  let h='';
-  if(watch==null)h+=`<div class="row" style="margin-bottom:8px"><button class="btn pri" id="gps-on">Start GPS</button><button class="btn" id="cmp-on">Turn on compass</button></div>`;
-  else h+=`<div class="row" style="margin-bottom:8px"><button class="btn sm" id="gps-off">Stop GPS</button>${heading==null?'<button class="btn sm" id="cmp-on">Turn on compass</button>':''}<button class="btn sm" id="follow">${follow?'Stop following':'Follow me'}</button></div>`;
-  const opts=[['','Pick a target or tap the map'],...SPOTS.map(s=>['s:'+s.id,s.name]),...routes().map(r=>['r:'+r.id,'Route: '+r.name])];
-  h+=`<label class="f">Target<select id="tgtsel">${opts.map(([v,n])=>`<option value="${esc(v)}"${navSelVal()===v?' selected':''}>${esc(n)}</option>`).join('')}</select></label>`;
-  if(navTarget)h+=`<div class="muted" style="margin:4px 0">Going to: <b>${esc(navTarget.name)}</b>${navRoute?` (waypoint ${navIdx+1} of ${navRoute.pts.length})`:''}</div>`;
-  const dist=pos&&navTarget?hav(pos.lat,pos.lon,navTarget.lat,navTarget.lon):null;
-  const br=pos&&navTarget?bearing(pos.lat,pos.lon,navTarget.lat,navTarget.lon):null;
-  const sp=pos&&pos.spd!=null&&!isNaN(pos.spd)?pos.spd*1.943844:null;
-  const eta=dist!=null?(dist*M2NM)/(sp&&sp>0.5?sp:S.speed):null;
-  h+=`<svg id="arrow" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="3"/><g><path d="M50 8 L66 60 L50 50 L34 60 Z" fill="#ff7a1a"/></g></svg><div class="muted" id="arrowlbl" style="text-align:center"></div>`;
-  h+=`<div class="navbig" style="margin-top:8px">
-   <div class="fact"><small>Distance</small><b>${dist==null?'--':nf1(dist*M2NM)} nm</b> <span class="muted">${dist==null?'':nf1(dist*M2MI)+' mi'}</span></div>
-   <div class="fact"><small>Bearing (true)</small><b>${br==null?'--':nf0(br)+'\u00b0'}</b> <span class="muted">${compass(br)}</span></div>
-   <div class="fact"><small>Speed</small><b>${sp==null?'--':nf1(sp)} kt</b> <span class="muted">${sp==null?'':nf1(sp*1.15078)+' mph'}</span></div>
-   <div class="fact"><small>Time to go</small><b>${eta==null?'--':(eta<1?nf0(eta*60)+' min':nf1(eta)+' h')}</b> <span class="muted">${sp&&sp>0.5?'at current speed':`at ${S.speed} kt`}</span></div>
-   <div class="fact"><small>Heading</small><b id="hdg" style="font-size:18px">--</b></div>
-   <div class="fact"><small>GPS accuracy</small><b style="font-size:18px">${pos?'\u00b1'+nf0(pos.acc)+' m':'--'}</b></div>
-  </div>`;
-  if(pos){const ns=nearestSpot(pos.lat,pos.lon);const k=nowKey();const r=rateHour(ns.spot,S.boat,k,D);const t=r.t;
-    h+=`<h3 style="font-size:16px;margin-top:12px">Now near ${esc(ns.spot.short)}</h3><div class="row"><span class="badge ${lvlClass(r)}">${esc(lvlWord(r))}</span><span class="muted">wind ${r.w?nf0(r.w.ws)+' kt '+compass(r.w.wd)+', gusts '+nf0(r.w.wg):'--'}${t?` \u2022 tide ${nf1(t.h)} ft ${t.dir||''}${t.next?`, ${t.next.type==='H'?'high':'low'} at ${fmtTime(t.next.t)}`:''}`:''}</span></div>
-    <div class="muted" style="margin-top:4px">${esc(pos.lat.toFixed(5))}, ${esc(pos.lon.toFixed(5))}</div>`}
-  h+=`<p class="muted">Tap the map to set a target. Bearings are true. The phone compass may read magnetic rather than true north and hasn’t been checked against a real compass, so compare before relying on it. This is a planning aid, not a marine chart.</p>`;
-  $('nav-body').innerHTML=h;$('nav-body').dataset.v='1';
-  const q=id=>$(id);
-  if(q('gps-on'))q('gps-on').onclick=()=>{startGPS();renderNav()};
-  if(q('gps-off'))q('gps-off').onclick=()=>{stopGPS();renderNav()};
-  if(q('cmp-on'))q('cmp-on').onclick=()=>{startCompass().then(()=>renderNav())};
-  if(q('follow'))q('follow').onclick=()=>{follow=!follow;if(follow&&pos)map.panTo([pos.lat,pos.lon]);renderNav()};
-  q('tgtsel').onchange=e=>{const v=e.target.value;navRoute=null;
-    if(v.startsWith('s:')){const s=SPOTS.find(x=>x.id===v.slice(2));navTarget={lat:s.lat,lon:s.lon,name:s.name,sel:v}}
-    else if(v.startsWith('r:')){const r=routes().find(x=>x.id===v.slice(2));if(r){navRoute=r;navIdx=0;setRouteTarget()}}
-    else navTarget=null;
-    drawTarget();renderNav();if(navTarget)map.fitBounds(L.latLngBounds([[navTarget.lat,navTarget.lon]].concat(pos?[[pos.lat,pos.lon]]:[])).pad(.3),{maxZoom:15})};
-  updArrow();drawTarget();
+
+/* --- the compass ball --- */
+function drawBall(){
+  const cv=$('ball'),sz=cv.clientWidth;if(!sz)return;const dp=Math.min(devicePixelRatio||1,3);
+  if(cv.width!==Math.round(sz*dp)){cv.width=cv.height=Math.round(sz*dp)}
+  const x=cv.getContext('2d');x.setTransform(dp,0,0,dp,0,0);x.clearRect(0,0,sz,sz);
+  const hd=curHeading(),H=hd?hd.v:0,c=sz/2,Ro=c-11,Ri=Ro-23,r=Ri-3,TAU=Math.PI*2;
+  const live=pos&&navTarget&&!stale();
+  // level plane as seen from the phone: up vector, then forward and right lying in the plane
+  let up=OR.have&&Date.now()-OR.last<2000?OR.up.slice():demo?demo.up:[0,.66,.75];
+  if(up[2]<.45){const m=Math.hypot(up[0],up[1])||1;up=[up[0]/m*.893,up[1]/m*.893,.45]}
+  const q=lean(up[1]),k=up[1]-q*up[2],fw=unit([-k*up[0],1-k*up[1],-q-k*up[2]]);
+  const rt=[fw[1]*up[2]-fw[2]*up[1],fw[2]*up[0]-fw[0]*up[2],fw[0]*up[1]-fw[1]*up[0]];
+  const pt=(b,d,z=0)=>{const t=b*D2R,f=Math.cos(t)*d,s=Math.sin(t)*d;return [c+r*(f*fw[0]+s*rt[0]+z*up[0]),c-r*(f*fw[1]+s*rt[1]+z*up[1])]};
+  const path=(P,close)=>{x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));if(close)x.closePath()};
+  const circle=(d,z=0)=>Array.from({length:73},(_,i)=>pt(i*5,d,z));
+  // outer ring
+  x.beginPath();x.arc(c,c,Ro,0,TAU);x.arc(c,c,Ri,0,TAU,true);x.fillStyle='rgba(3,16,22,.94)';x.fill();
+  x.strokeStyle='rgba(127,227,234,.65)';x.lineWidth=1.5;x.beginPath();x.arc(c,c,Ro,0,TAU);x.stroke();
+  x.textAlign='center';x.textBaseline='middle';
+  if(hd)for(let a=0;a<360;a+=10){const t=(a-H-90)*D2R,cs=Math.cos(t),sn=Math.sin(t),big=a%30===0;
+    x.strokeStyle=a?'#a9d9de':'#ff5a4d';x.lineWidth=big?2:1;x.beginPath();x.moveTo(c+cs*Ro,c+sn*Ro);x.lineTo(c+cs*(Ro-(big?6:4)),c+sn*(Ro-(big?6:4)));x.stroke();
+    if(big){const card=a%90===0;x.save();x.translate(c+cs*(Ro-14),c+sn*(Ro-14));x.rotate(t+Math.PI/2);x.font=card?'700 16px Outfit,sans-serif':'600 11px Outfit,sans-serif';x.fillStyle=a===0?'#ff6b5e':card?'#fff':'#b9d9dd';x.fillText(card?'NESW'[a/90]:String(a),0,0);x.restore()}}
+  // ball
+  x.save();x.beginPath();x.arc(c,c,r,0,TAU);x.clip();
+  let g=x.createRadialGradient(c-r*.35,c-r*.45,r*.1,c,c,r*1.05);g.addColorStop(0,'#5e96a8');g.addColorStop(.55,'#245365');g.addColorStop(1,'#071e28');x.fillStyle=g;x.fillRect(0,0,sz,sz);
+  // the bowl below the level plane
+  const N=36,low=[];const dn=Math.atan2(up[1],-up[0]); // screen angle pointing away from up
+  if(Math.hypot(up[0],up[1])>.03){for(let i=0;i<=N;i++){const t=dn-Math.PI/2+Math.PI*i/N;low.push([c+r*Math.cos(t),c+r*Math.sin(t)])}
+    path(low,true);x.fillStyle='rgba(2,38,56,.75)';x.fill()}
+  path(circle(1),true);g=x.createLinearGradient(0,c-r,0,c+r);g.addColorStop(0,'rgba(22,120,140,.95)');g.addColorStop(1,'rgba(9,66,88,.97)');x.fillStyle=g;x.fill();
+  x.lineWidth=1;x.strokeStyle='rgba(150,230,238,.35)';for(const d of[.33,.66]){path(circle(d),true);x.stroke()}
+  for(let a=0;a<360;a+=30){x.strokeStyle=hd&&a===0?'rgba(255,107,94,.95)':'rgba(150,230,238,.28)';x.lineWidth=hd&&a===0?2:1;path([pt(a-H,.18),pt(a-H,1)]);x.stroke()}
+  x.strokeStyle='#8fe9f0';x.lineWidth=2;path(circle(.995),true);x.stroke();
+  // arrow, lying on the level plane
+  const arrow=(b,s,top,side)=>{const A=[[0,.9*s],[.42*s,-.42*s],[0,-.14*s],[-.42*s,-.42*s]],P=z=>A.map(([q,f])=>pt(b+Math.atan2(q,f)/D2R,Math.hypot(q,f),z));
+    path(P(.0),true);x.fillStyle='rgba(0,14,20,.55)';x.fill();const lo=P(.06),hi=P(.2);x.fillStyle=side;for(let i=0;i<4;i++){const j=(i+1)%4;path([lo[i],lo[j],hi[j],hi[i]],true);x.fill()}
+    path(hi,true);x.fillStyle=top;x.fill();x.strokeStyle='#fff';x.lineWidth=1.5;x.lineJoin='round';x.stroke()};
+  const tb=live?bearing(pos.lat,pos.lon,navTarget.lat,navTarget.lon):null;
+  if(live&&hd&&!arrived)arrow(tb-H,.86,'#ff8a2b','#a84300');
+  else if(arrived&&live){path(circle(.4,.1),true);x.fillStyle='#1f9d55';x.fill();x.strokeStyle='#fff';x.lineWidth=3;x.stroke()}
+  // glass
+  g=x.createLinearGradient(c-r,c-r,c,c);g.addColorStop(0,'rgba(255,255,255,.3)');g.addColorStop(.6,'rgba(255,255,255,0)');x.fillStyle=g;x.beginPath();x.ellipse(c-r*.3,c-r*.62,r*.5,r*.2,-.45,0,TAU);x.fill();
+  x.restore();x.strokeStyle='rgba(190,240,245,.5)';x.lineWidth=1.5;x.beginPath();x.arc(c,c,r,0,TAU);x.stroke();
+  // forecast wind: the pale wedge sits where the wind comes from and points the way it blows
+  if(hd&&wind!=null){const t=(wind-H-90)*D2R;x.save();x.translate(c+Math.cos(t)*(r-7),c+Math.sin(t)*(r-7));x.rotate(t+Math.PI/2);x.fillStyle='#dbe6ff';x.strokeStyle='#0b3442';x.lineWidth=1.5;path([[0,10],[-7,-6],[0,-2],[7,-6]],true);x.fill();x.stroke();x.restore()}
+  // which way you are really moving
+  if(hd&&hd.src!=='GPS course'&&pos&&!stale()&&pos.crs!=null&&!isNaN(pos.crs)&&pos.spd>.5){const t=(pos.crs-H-90)*D2R;x.save();x.translate(c+Math.cos(t)*Ri,c+Math.sin(t)*Ri);x.rotate(t+Math.PI/2);x.fillStyle='#7fe3ea';path([[0,-5],[6,6],[-6,6]],true);x.fill();x.restore()}
+  // where the phone points
+  x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();x.moveTo(c,2);x.lineTo(c,c-Ri+2);x.stroke();x.fillStyle='#fff';path([[c-7,c-Ri-6],[c+7,c-Ri-6],[c,c-Ri+5]],true);x.fill();
+  // numbered waypoints on the rim. The active one is drawn last and largest
+  if(live&&hd){const list=navRoute?navRoute.pts.map((p,i)=>({p,n:i+1,i})).filter(o=>o.i>=navIdx&&o.i<navIdx+9):[{p:[navTarget.lat,navTarget.lon],n:'\u2022',i:navIdx}];const used=[];
+    for(const o of list){let a=bearing(pos.lat,pos.lon,o.p[0],o.p[1])-H,lvl=0;while(used.some(u=>u.l===lvl&&Math.abs(wrap180(u.a-a))<13)&&lvl<3)lvl++;used.push({a,l:lvl});o.a=a;o.l=lvl}
+    for(const o of list.slice().reverse()){const on=o.i===navIdx,q=on?10:7.5,t=(o.a-90)*D2R,R=Ro+1-o.l*15;const X=c+Math.cos(t)*R,Y=c+Math.sin(t)*R;
+      x.beginPath();x.arc(X,Y,q,0,TAU);x.fillStyle=on?'#ff7a1a':'#eef8f8';x.fill();x.strokeStyle=on?'#fff':'#0b3442';x.lineWidth=on?2:1.5;x.stroke();x.fillStyle=on?'#1d0c00':'#0b3442';x.font=`700 ${on?13:11}px Outfit,sans-serif`;x.fillText(o.n,X,Y+.5)}}
+  // heading box at the bottom of the ball
+  const tx=hd?`${String(Math.round(H)%360).padStart(3,'0')}\u00b0 ${compass(H)}`:'No heading';x.font='700 15px Outfit,sans-serif';const tw=x.measureText(tx).width+14;
+  x.fillStyle='rgba(3,16,22,.88)';x.fillRect(c-tw/2,c+r*.62,tw,22);x.fillStyle='#fff';x.fillText(tx,c,c+r*.62+11.5);
 }
-function navSelVal(){if(navRoute)return 'r:'+navRoute.id;return navTarget&&navTarget.sel||''}
-function setRouteTarget(){const p=navRoute.pts[navIdx];navTarget={lat:p[0],lon:p[1],name:`${navRoute.name}, waypoint ${navIdx+1}`,sel:'r:'+navRoute.id};showRouteOnMap(navRoute.pts,false);drawTarget()}
+let tick=0,lastBall=0;
+function loop(ts){if(tab!=='nav'||document.hidden){tick=0;return}tick=requestAnimationFrame(loop);
+  if(ts-lastBall<30)return;const dt=Math.min(.2,(ts-lastBall)/1000);lastBall=ts;if(demo)demoStep(dt,ts);drawBall();if(ts-hudMark>250){hudMark=ts;updHud()}}
+function wakeLoop(){if(!tick&&tab==='nav'&&!document.hidden){lastBall=performance.now();hudMark=0;tick=requestAnimationFrame(loop)}}
+document.addEventListener('visibilitychange',wakeLoop);
+
+/* --- demo: paddles the chosen route at 6x speed --- */
+function startDemo(){
+  stopGPS();const P=navRoute?navRoute.pts:[[39.4908,-123.7948],[39.4917,-123.7936],[39.4909,-123.7922],[39.4899,-123.7935]];
+  if(!navRoute)navRoute={id:'demo',name:'Practice points',pts:P};
+  const s=ahead(P[0][0],P[0][1],bearing(P[1][0],P[1][1],P[0][0],P[0][1])+25,160);
+  pos=null;demo={lat:s[0],lon:s[1],hdg:bearing(s[0],s[1],P[0][0],P[0][1]),up:[0,.66,.75],track:[],n:0};navIdx=0;
+  gotPos({lat:s[0],lon:s[1],acc:5,spd:0,crs:null,t:Date.now()});setRouteTarget();map.setView(s,16,{animate:false});follow=true;drawTrack();centerMe();keepAwake(true);updHud();
+}
+function stopDemo(){demo=null;pos=null;if(navRoute&&navRoute.id==='demo'){navRoute=null;navTarget=null}navIdx=0;arrived=false;legFrom=null;meLayer.clearLayers();meMk=accC=crsLine=trkLine=null;if(navRoute)setRouteTarget();else drawTarget();drawTrack();keepAwake(false);updHud()}
+function demoStep(dt,ts){const b=bearing(demo.lat,demo.lon,navTarget.lat,navTarget.lon);if(arrived){pos.t=Date.now();pos.spd=0;return}
+  demo.hdg=(demo.hdg+wrap180(b+16*Math.sin(ts/2600)-demo.hdg)*Math.min(1,dt*1.1)+360)%360;
+  const p=ahead(demo.lat,demo.lon,demo.hdg,1.5*6*dt);demo.lat=p[0];demo.lon=p[1];demo.up=unit([.16*Math.sin(ts/900),.62+.1*Math.sin(ts/1400),.75]);
+  if(ts-demo.n>400){demo.n=ts;gotPos({lat:p[0],lon:p[1],acc:5,spd:1.5,crs:demo.hdg,t:Date.now()})}}
+
+/* --- buttons and target sheet --- */
+$('h-go').onclick=()=>{if(demo){stopDemo();return}if(watch!=null){stopGPS();keepAwake(false);updHud();return}
+  const l=track[track.length-1];if(l&&Date.now()-l[2]>6*3600e3){track=[];LS.set('track',track)}
+  startCompass();startGPS();keepAwake(true);follow=true;if(pos)map.setZoom(Math.max(15,map.getZoom()));updHud();drawTrack()};
+$('h-fol').onclick=()=>{follow=!follow;if(follow&&pos){if(map.getZoom()<15)map.setZoom(15,{animate:false});centerMe()}updHud()};
+map.on('dragstart',()=>{if(tab==='nav'&&follow){follow=false;updHud()}});
+$('h-tgt').onclick=()=>{renderNavSheet();$('navpanel').classList.remove('hidden')};
+$('h-mark').onclick=()=>{if(demo){toast('Not saved in the demo');return}if(!pos||stale()){toast('No GPS fix yet, so nothing was marked');return}
+  const rs=routes();let r=rs.find(x=>x.id==='marks');if(!r){r={id:'marks',name:'Marked spots',pts:[]};rs.push(r)}r.pts.push([pos.lat,pos.lon]);saveRoutes(rs);toast(`Marked as number ${r.pts.length} in Marked spots`,3500)};
+$('h-back').onclick=()=>{const tr=demo?demo.track:track;if(tr.length<2){toast('No track yet. It records once you tap Start.');return}
+  const P=thinTrack(tr.map(p=>[p[0],p[1]]),12).reverse();while(P.length>2&&pos&&hav(pos.lat,pos.lon,P[0][0],P[0][1])<30)P.shift();
+  navRoute={id:'back',name:'Back along my track',pts:P};navIdx=0;setRouteTarget();updHud();toast('Following your own track back to the start',3500)};
+$('ask-no').onclick=()=>{$('hudask').classList.add('hidden')};
+$('ask-yes').onclick=()=>{$('hudask').classList.add('hidden');if(!askPt)return;if(demo)stopDemo();setPoint({lat:askPt[0],lon:askPt[1],name:'Map point'});updHud()};
+function askPoint(ll){askPt=ll;$('hudask').classList.remove('hidden');clearTimeout(askPoint.h);askPoint.h=setTimeout(()=>$('hudask').classList.add('hidden'),7000)}
+function pickTarget(v){if(demo)stopDemo();
+  if(v.startsWith('s:')){const s=SPOTS.find(x=>x.id===v.slice(2));setPoint({lat:s.lat,lon:s.lon,name:s.name,sel:v})}
+  else if(v.startsWith('r:')){const r=routes().find(x=>x.id===v.slice(2));if(r){navRoute={id:r.id,name:r.name,pts:r.pts.slice()};navIdx=0;setRouteTarget()}}
+  else{navRoute=null;navTarget=null;legFrom=null;drawTarget()}
+  if(navTarget){const P=(navRoute?navRoute.pts:[[navTarget.lat,navTarget.lon]]).concat(pos?[[pos.lat,pos.lon]]:[]);follow=false;map.fitBounds(L.latLngBounds(P),{maxZoom:16,paddingTopLeft:[30,90],paddingBottomRight:[30,$('con').offsetHeight+20]})}
+  updHud()}
+function navSelVal(){return navTarget&&navTarget.sel||''}
+function renderNavSheet(){
+  const hd=curHeading(),opts=[['','No target'],...routes().map(r=>['r:'+r.id,'Route: '+r.name]),...SPOTS.map(s=>['s:'+s.id,s.name])];
+  if(navRoute&&!routes().some(r=>r.id===navRoute.id))opts.splice(1,0,['r:'+navRoute.id,navRoute.name]);
+  let h=`<label class="f">Go to<select id="tgtsel">${opts.map(([v,n])=>`<option value="${esc(v)}"${navSelVal()===v?' selected':''}>${esc(n)}</option>`).join('')}</select></label>`;
+  if(navRoute)h+=`<p style="margin:10px 0 4px">Heading for waypoint ${navIdx+1} of ${navRoute.pts.length}</p><div class="row"><button class="btn sm" id="wp-prev"${navIdx?'':' disabled'}>Previous</button><button class="btn sm" id="wp-next"${navIdx<navRoute.pts.length-1?'':' disabled'}>Skip to next</button></div>`;
+  if(pos){const ns=nearestSpot(pos.lat,pos.lon),r=rateHour(ns.spot,S.boat,nowKey(),D);h+=`<h3 style="font-size:16px;margin-top:14px">Now near ${esc(ns.spot.short)}</h3><div class="row"><span class="badge ${lvlClass(r)}">${esc(lvlWord(r))}</span><span class="muted">wind ${r.w?nf0(r.w.ws)+' kt '+compass(r.w.wd)+', gusts '+nf0(r.w.wg):'--'}${r.t?`, tide ${nf1(r.t.h)} ft ${r.t.dir||''}`:''}</span></div><p class="muted">Your position: ${esc(pos.lat.toFixed(5))}, ${esc(pos.lon.toFixed(5))} (\u00b1${nf0(pos.acc*3.28084)} ft)</p>`}
+  h+=`<h3 style="font-size:16px;margin-top:14px">Compass</h3><p class="muted" style="margin:4px 0">Shows true north. ${nf1(decl)}\u00b0 is added for the difference from magnetic north here.${S.cal?` Your correction: ${S.cal>0?'+':''}${nf0(S.cal)}\u00b0.`:''} Phone compasses can be off by 5 to 20\u00b0, more near magnets. To correct it, point the top of the phone at the target while you can see it, then tap Align.</p>
+  <div class="row"><button class="btn sm" id="cal-set"${hd&&hd.src==='compass'&&pos&&navTarget&&!demo?'':' disabled'}>Align to target</button><button class="btn sm" id="cal-clr"${S.cal?'':' disabled'}>Reset</button></div>
+  <div class="row" style="margin-top:14px"><button class="btn sm" id="demo-go">${demo?'Stop demo':'Try the demo'}</button><button class="btn sm" id="trk-clr"${track.length?'':' disabled'}>Clear my track</button></div>
+  <div class="note"><b>Reading the screen:</b> orange line, your route. White dots, where you have been. Blue line, where you will be in 5 minutes. Blue pointer on the compass, the way you are really moving, which shows drift. Pale wedge inside the ring, where the forecast wind comes from.</div>
+  <div class="note warn">This is a planning aid, not a chart. It shows no rocks, depths or breaking waves, and lines between waypoints can cross land. Carry a deck compass and VHF on the coast.</div>`;
+  $('nav-body').innerHTML=h;const q=$;
+  q('tgtsel').onchange=e=>{pickTarget(e.target.value);renderNavSheet()};
+  if(q('wp-prev'))q('wp-prev').onclick=()=>{navIdx--;setRouteTarget();updHud();renderNavSheet()};
+  if(q('wp-next'))q('wp-next').onclick=()=>{navIdx++;setRouteTarget();updHud();renderNavSheet()};
+  q('cal-set').onclick=()=>{const hh=curHeading();if(!hh||hh.src!=='compass')return;S.cal=wrap180((S.cal||0)+wrap180(bearing(pos.lat,pos.lon,navTarget.lat,navTarget.lon)-hh.v));LS.set('settings',S);toast('Compass aligned');renderNavSheet()};
+  q('cal-clr').onclick=()=>{S.cal=0;LS.set('settings',S);renderNavSheet()};
+  q('demo-go').onclick=()=>{$('navpanel').classList.add('hidden');demo?stopDemo():startDemo()};
+  q('trk-clr').onclick=e=>{if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Tap again to clear';return}track=[];LS.set('track',track);drawTrack();renderNavSheet()};
+}
+let autoSat=false;
+function renderNav(){ // entering the tab: satellite picture, HUD on
+  if(!map.hasLayer(sat)){autoSat=true;map.removeLayer(osm);sat.addTo(map)}
+  if(!map.hasLayer(navLayer))navLayer.addTo(map);
+  routeLayer.clearLayers();drawTarget();drawTrack();updHud();if(follow&&pos)setTimeout(centerMe,60);wakeLoop();if(watch!=null||demo)keepAwake(true);
+}
+function leaveNav(){if(autoSat){autoSat=false;if(S.layer!=='sat'&&map.hasLayer(sat)){map.removeLayer(sat);osm.addTo(map)}}if(map.hasLayer(navLayer))map.removeLayer(navLayer);if(demo)stopDemo();keepAwake(false)}
 
 /* ================= ROUTES ================= */
 const routes=()=>LS.get('routes',[]);
@@ -648,7 +899,7 @@ function renderRoute(){
     $('rt-body').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const rs=routes();const r=rs.find(x=>x.id===b.dataset.id);if(!r)return;const a=b.dataset.a;
       if(a==='show'){showRouteOnMap(r.pts,false);map.fitBounds(L.latLngBounds(r.pts).pad(.2))}
       if(a==='edit'){draft={id:r.id,name:r.name,pts:r.pts.slice(),start:r.start&&r.start>=nowKey().slice(0,11)?r.start:selKey};LS.set('draft',draft);renderRoute();map.fitBounds(L.latLngBounds(r.pts).pad(.2))}
-      if(a==='nav'){navRoute=r;navIdx=0;setRouteTarget();switchTab('nav')}
+      if(a==='nav'){switchTab('nav');pickTarget('r:'+r.id)}
       if(a==='del'){if(b.dataset.sure){saveRoutes(rs.filter(x=>x.id!==r.id));renderRoute()}else{b.dataset.sure=1;b.textContent='Tap again to delete'}}})
   }
 }
@@ -657,7 +908,7 @@ function renderRoute(){
 map.on('click',e=>{
   const ll=[e.latlng.lat,e.latlng.lng];
   if(tab==='route'&&draft){draft.pts.push(ll);LS.set('draft',draft);renderRoute()}
-  else if(tab==='nav'){navRoute=null;navTarget={lat:ll[0],lon:ll[1],name:'Map point '+ll[0].toFixed(4)+', '+ll[1].toFixed(4)};drawTarget();renderNav()}
+  else if(tab==='nav')askPoint(ll)
   else if(tab==='photo'&&placing.length){placePhoto(ll)}
 });
 
@@ -673,7 +924,7 @@ function photoPopup(p){const d=document.createElement('div');
   <textarea rows="2" style="width:100%;margin:6px 0;border:1px solid #ccc;border-radius:8px;padding:6px" placeholder="Note">${esc(p.note||'')}</textarea>
   <div class="row"><button class="btn sm" data-a="nav">Navigate here</button><button class="btn sm" data-a="move">Move</button><button class="btn sm" data-a="del">Delete</button></div>`;
   d.querySelector('textarea').onchange=async e=>{p.note=e.target.value;await pPut(p)};
-  d.querySelector('[data-a=nav]').onclick=()=>{navRoute=null;navTarget={lat:p.lat,lon:p.lon,name:'Photo'+(p.note?': '+p.note:'')};map.closePopup();switchTab('nav')};
+  d.querySelector('[data-a=nav]').onclick=()=>{map.closePopup();switchTab('nav');setPoint({lat:p.lat,lon:p.lon,name:'Photo'+(p.note?': '+p.note:'')});updHud()};
   d.querySelector('[data-a=move]').onclick=()=>{placing=[p];map.closePopup();switchTab('photo');toast('Tap the map where this photo was taken')};
   d.querySelector('[data-a=del]').onclick=async e=>{if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Tap again to delete';return}await pDel(p.id);photos=photos.filter(x=>x.id!==p.id);map.closePopup();drawPhotos();if(tab==='photo')renderPhotos()};
   return d}
@@ -760,6 +1011,7 @@ function renderMore(){
   <p>Rivers and the lake use the American Canoe Association wind scale for paddlers: 10 kt or less is manageable for beginners, 11 to 16 kt is where newer paddlers struggle. The coast uses stricter wind limits plus swell height and period. Limits come from the <a href="https://claude.ai/artifact/9Yk6sQ416kpA6SDtFWRji6" target="_blank" rel="noopener">Mendocino coast kayak spots</a> list, with sources there. Gust and thunderstorm rules are general practice.</p>
   <p>Wind forecasts are right about 90% of the time at 5 days, 80% at 7 and about half at 10 (NOAA SciJinks), so days 6 to 10 show dashed pins and faded squares. Swell runs out after 8 days. Tides are predictions; storms and river runoff can shift real water levels.</p>
   <div class="note warn"><b>Planning aid only.</b> Look at the water, the sky and the latest forecast at the launch before you go. Cold water every season: dress for a swim.</div>
+  <h3>Without a signal</h3><p>Once you have opened this app online, it opens offline too. GPS and the compass need no signal. The satellite picture only shows places you have already looked at, so zoom in along your route at home first.</p>
   <h3>Not confirmed</h3><ul class="why">${SPOTS.flatMap(s=>s.unc.map(u=>`<li><b>${esc(s.short)}:</b> ${esc(u)}</li>`)).join('')}<li>Pin positions come from the California Coastal Trail, California Beaches and State Parks pages. Russian Gulch and Ten Mile are approximate.</li></ul>
   <p class="muted">Map: Leaflet with OpenStreetMap and Esri imagery, the same as your route map.</p>`;
   $('morepage').innerHTML=h;
@@ -790,6 +1042,7 @@ $('importin').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(
 try{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d');x.fillStyle='#0b3442';x.fillRect(0,0,180,180);x.fillStyle='#11505f';x.fillRect(0,110,180,70);
   x.save();x.translate(90,92);x.rotate(-0.5);x.fillStyle='#ff7a1a';x.beginPath();x.ellipse(0,0,70,14,0,0,Math.PI*2);x.fill();x.fillStyle='#0b3442';x.beginPath();x.ellipse(4,0,14,6,0,0,Math.PI*2);x.fill();x.restore();
   x.strokeStyle='#e8f3f2';x.lineWidth=6;x.lineCap='round';x.beginPath();x.moveTo(40,40);x.lineTo(140,150);x.stroke()}catch(e){}
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 setBoat(S.boat);
 buildDays();render();
 if(D.fetched&&D.fetched.wx)setUpd(ago(D.fetched.wx),'var(--nd)');
