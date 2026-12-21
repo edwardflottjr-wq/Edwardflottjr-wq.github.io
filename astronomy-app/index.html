@@ -321,11 +321,11 @@ body.sysc #sysFoot{display:none}
   <div id="wxHours"></div>
   <p id="wxMsg" class="wxs bad"></p>
   <p id="wxHz" class="wxs"></p>
-  <label class="chk"><input type="checkbox" id="optSky"> Realistic sky colours, Milky Way and star dimming</label>
+  <label class="chk"><input type="checkbox" id="optSky"> Realistic sky: colours, NASA Milky Way and Moon, true-colour stars, star dimming</label>
   <label class="chk"><input type="checkbox" id="optCloud"> Show forecast clouds, haze and fog</label>
   <label class="chk"><input type="checkbox" id="optHz"> Show my real horizon (hills and ocean)</label>
   <div class="wxb"><button id="wxRefresh">Refresh forecast</button><button id="hzRedo">Trace horizon again</button></div>
-  <p class="wxs">The cloud amount, height and drift come from the forecast for your spot; the cloud shapes are made up. Weather and air-quality data by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a> (CC BY 4.0), from NOAA forecast models and the Copernicus Atmosphere Monitoring Service. Horizon from <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener noreferrer">Terrain Tiles on AWS</a> (Mapzen; USGS 3DEP, SRTM, GMTED2010, ETOPO1). Milky Way from the Milky Way Outline Catalog by Jose R. Vieira, via d3-celestial.</p>
+  <p class="wxs">The cloud amount, height and drift come from the forecast for your spot; the cloud shapes are made up. Weather and air-quality data by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a> (CC BY 4.0), from NOAA forecast models and the Copernicus Atmosphere Monitoring Service. Horizon from <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener noreferrer">Terrain Tiles on AWS</a> (Mapzen; USGS 3DEP, SRTM, GMTED2010, ETOPO1). Milky Way: <a href="https://svs.gsfc.nasa.gov/4851" target="_blank" rel="noopener noreferrer">Deep Star Maps 2020</a>, NASA/Goddard Scientific Visualization Studio, built from Gaia DR2 star data (ESA/Gaia/DPAC). Moon: <a href="https://svs.gsfc.nasa.gov/4720" target="_blank" rel="noopener noreferrer">CGI Moon Kit</a>, NASA/GSFC SVS, from the Lunar Reconnaissance Orbiter camera (LROC), turned and lit to match the real Moon tonight. Stars to magnitude 7 (about 15,500): XHIP catalog (Anderson &amp; Francis 2012), via d3-celestial. If these can’t load, the app falls back to a drawn Milky Way (Milky Way Outline Catalog by Jose R. Vieira).</p>
   <button class="big" id="closeWx">Close</button>
 </div></div>
 
@@ -345,6 +345,8 @@ body.sysc #sysFoot{display:none}
 /* Sky view, first version.
    Positions: astronomy-engine 2.1.19 (MIT, Don Cross).
    Stars and constellation lines: d3-celestial 0.7.35 data (Hipparcos, BSD-3, Olaf Frohn), stars to magnitude 5.
+   Realistic sky layer (Dec 2026): NASA SVS Milky Way and Moon maps and stars to magnitude 7, loaded from
+   milkyway.jpg, moon.jpg and stars7.bin beside this page (see the note above dsInit).
    Magnetic declination: World Magnetic Model 2025 (NOAA/BGS), algorithm ported from magvar 2.2.0 (MIT, D. Yeates). */
 const $ = id => document.getElementById(id);
 const D2R = Math.PI / 180, R2D = 180 / Math.PI;
@@ -1054,6 +1056,7 @@ function compute() {
   }
   computeProbes(time, obs, rot);
   moonPhaseDeg = A.MoonPhase(time);
+  moonAxes(time);
   sunAlt = byName('Sun').alt;
   S.decl = declination(S.lat, S.lon, now);
   lastCalc = Date.now(); S.dirty = true;
@@ -1405,6 +1408,7 @@ function skyParams(nowMs) {
   const zl = 0.3 * P.zen[0] + 0.59 * P.zen[1] + 0.11 * P.zen[2] + P.moon * 0.04;
   P.limZen = limMag(zl);
   P.mw = MW.px && RS.sky ? 0.2 * clamp01((0.034 - zl) / 0.02) : 0;
+  if (DS.ok && DS.mwOn) P.mw = 0;   // NASA's Milky Way (WebGL layer) takes the place of the drawn band
   P.ngt = (0.03 + 0.05 * P.moon) * (1 - P.day);   // clouds and fog at night glow a little from town lights and moonlight
   // clouds: three layers, low (about 1.5 km), mid (about 5 km), high (about 9 km)
   P.layers = [];
@@ -1929,13 +1933,322 @@ function renderHzNote() {
 }
 
 let FRAME = { pts: [] };
+
+/* ---------- photo-real layer: NASA Milky Way and catalog stars (WebGL), NASA Moon (canvas) ----------
+   Milky Way: "Deep Star Maps 2020", NASA/Goddard Space Flight Center Scientific Visualization Studio
+   (svs.gsfc.nasa.gov/4851), visualizer Ernie Wright. The "Milky Way background" map, which leaves out the
+   bright Hipparcos and Tycho stars, built from Gaia DR2 (ESA/Gaia/DPAC), Hipparcos-2, Tycho-2 and UCAC3.
+   File milkyway.jpg is SVS's 1024 x 512 preview of it: plate carrée in J2000 right ascension and
+   declination, RA 0h at the centre and increasing to the left, declination +90 at the top.
+   Moon: "CGI Moon Kit" 2025 colour map, NASA/GSFC SVS (svs.gsfc.nasa.gov/4720), Ernie Wright and Noah
+   Petro, from the LRO LROC WAC mosaic; centred on longitude 0. moon.jpg is NASA's web copy (1280 x 640)
+   scaled to 1024 x 512. Turned to match the Moon's real tilt and libration with the IAU rotation model
+   in astronomy-engine (RotationAxis), and lit from the Sun's real direction (Lommel-Seeliger shading,
+   which gives the flat look of the full Moon).
+   Stars: 15,544 stars down to magnitude 7.0 from XHIP (Anderson & Francis 2012) as packaged in
+   d3-celestial 0.7.35 (data/stars.8.json, BSD-3), stored in stars7.bin as RA, Dec, magnitude, B-V.
+   Colour: B-V to temperature with Ballesteros (2012), temperature to RGB with a blackbody fit.
+   All three load as separate files after the sky starts. If WebGL or a file is missing, the older
+   drawing is used for that part. */
+const DS = { tried: false, ok: false, gl: null, cv: null, pMW: null, pST: null, mwTex: null, mwOn: false,
+             starBuf: null, nStars: 0, starsOn: false, lumTex: null, lumArr: null, tri: null, vtf: false,
+             scale: 1, ms: 3, maxPt: 64, moon: null, moonCv: document.createElement('canvas'), moonAx: null, moonTry: false };
+const DS_GLSL = `
+precision highp float;
+uniform vec3 uF, uR, uU, uE, uN, uZ;
+uniform vec2 uWH, uGrid;
+uniform float uSC, uCell, uKext;
+uniform sampler2D uLum;
+float airmass(float s) {
+  float h = max(degrees(asin(clamp(s, -1.0, 1.0))), 0.0);
+  return min(40.0, 1.0 / (sin(radians(h)) + 0.50572 * pow(h + 6.07995, -1.6364)));
+}`;
+const DS_MW_VS = 'attribute vec2 aP; void main() { gl_Position = vec4(aP, 0.0, 1.0); }';
+const DS_MW_FS = DS_GLSL + `
+uniform sampler2D uMW;
+uniform vec2 uPix, uK;
+uniform float uGain, uFloor;
+void main() {
+  vec2 p = vec2(gl_FragCoord.x, uPix.y - gl_FragCoord.y) * uK;
+  float a = (p.x - 0.5 * uWH.x) / uSC, b = (0.5 * uWH.y - p.y) / uSC;
+  float r2 = a * a + b * b, z = (4.0 - r2) / (4.0 + r2), f = 0.5 * (1.0 + z);
+  vec3 v = z * uF + a * f * uR + b * f * uU;
+  if (v.z < -0.03) discard;
+  vec3 q = v.x * uE + v.y * uN + v.z * uZ;
+  float ra = atan(q.y, q.x), dec = asin(clamp(q.z, -1.0, 1.0));
+  vec3 c = texture2D(uMW, vec2(fract(0.5 - ra / 6.2831853), 0.5 - dec / 3.1415927)).rgb;
+  vec4 L = texture2D(uLum, p / (uCell * uGrid));
+  float lum = L.b * 0.1, den = L.g;
+  float vis = clamp((0.034 - lum) / 0.02, 0.0, 1.0) * (1.0 - den) * (1.0 - den) * smoothstep(-0.03, 0.0, v.z);
+  vec3 s = max(c - uFloor, 0.0) / (1.0 - uFloor);
+  vec3 m = s * uGain * vis * exp(-0.921 * uKext * (airmass(v.z) - 1.0));
+  float y = dot(m, vec3(0.3, 0.59, 0.11));
+  m = mix(vec3(y), m, 0.5);
+  if (y < 0.0015) discard;
+  gl_FragColor = vec4(m, max(m.r, max(m.g, m.b)));
+}`;
+const DS_ST_VS = vtf => DS_GLSL + (vtf ? '\n#define VTF 1\n' : '') + `
+attribute vec4 aS;      // unit vector (J2000) and magnitude
+attribute vec3 aC;      // colour
+uniform float uScale, uZoom, uLimZen, uMaxPt;
+varying vec3 vCol;
+varying float vI, vSig, vHalo, vHR, vRad;
+void main() {
+  vec3 v = vec3(dot(aS.xyz, uE), dot(aS.xyz, uN), dot(aS.xyz, uZ));
+  float alt = degrees(asin(clamp(v.z, -1.0, 1.0)));
+  if (alt > -1.5) {     // refraction (Saemundsson), so stars match the planets near the horizon
+    float na = radians(alt + 1.02 / tan(radians(alt + 10.3 / (alt + 5.11))) / 60.0), hl = length(v.xy);
+    if (hl > 1e-6) v = vec3(v.xy / hl * cos(na), sin(na));
+  }
+  float zf = dot(v, uF);
+  if (zf < -0.15) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 1.0; vI = 0.0; vHalo = 0.0; return; }
+  float k = uSC * 2.0 / (1.0 + zf);
+  vec2 s = vec2(0.5 * uWH.x + k * dot(v, uR), 0.5 * uWH.y - k * dot(v, uU));
+  gl_Position = vec4(s.x / uWH.x * 2.0 - 1.0, 1.0 - s.y / uWH.y * 2.0, 0.0, 1.0);
+  float m = aS.w + uKext * (airmass(v.z) - 1.0);
+  float lm = uLimZen, den = 0.0;
+#ifdef VTF
+  vec4 L = texture2D(uLum, s / (uCell * uGrid));
+  lm = L.r * 10.0 - 2.0; den = L.g;
+#endif
+  float vis = clamp((lm - m) * 0.8 + 0.25, 0.0, 1.0) * (1.0 - den) * (1.0 - den);
+  float g = aS.w < 2.5 ? 0.16 : aS.w < 3.5 ? 0.08 : 0.0;
+  vis = max(vis, g * (1.0 - 0.6 * den));
+  if (v.z < -0.01) vis *= 0.5;
+  float b = pow(10.0, -0.4 * (m - 2.0));                    // 1 at magnitude 2
+  vSig = (0.65 + 0.5 * clamp(log2(b + 1.0), 0.0, 3.5)) * uZoom;
+  float h = clamp(sqrt(b) - 0.45, 0.0, 3.0);                 // glow for stars brighter than about magnitude 3.5
+  vHR = (2.0 + 2.2 * h) * uZoom;
+  vHalo = 0.2 * h * vis;
+  vI = vis * clamp(0.6 + 0.5 * sqrt(b), 0.6, 1.0);
+  vRad = max(3.0 * vSig, h > 0.0 ? 3.2 * vHR : 0.0) + 1.0;
+  gl_PointSize = min(2.0 * vRad * uScale, uMaxPt);
+  vRad = 0.5 * gl_PointSize / uScale;
+  vCol = mix(vec3(1.0), aC, clamp(0.9 - 0.12 * aS.w, 0.25, 0.85));
+}`;
+const DS_ST_FS = `
+precision highp float;
+varying vec3 vCol;
+varying float vI, vSig, vHalo, vHR, vRad;
+void main() {
+  vec2 d = (gl_PointCoord - 0.5) * 2.0 * vRad;
+  float r2 = dot(d, d);
+  float I = vI * exp(-r2 / (2.0 * vSig * vSig)) + vHalo * exp(-sqrt(r2) / vHR);
+  if (I < 0.002) discard;
+  vec3 c = vCol * min(I, 1.4);
+  gl_FragColor = vec4(c, max(c.r, max(c.g, c.b)));
+}`;
+function dsProg(gl, vs, fs) {
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const nm = gl.getActiveUniform(p, i).name; u[nm] = gl.getUniformLocation(p, nm); }
+  return { p, u, a: name => gl.getAttribLocation(p, name) };
+}
+// B-V colour index to an RGB colour (max channel 1)
+function bvRGB(bv) {
+  const T = 4600 * (1 / (0.92 * bv + 1.7) + 1 / (0.92 * bv + 0.62)), t = T / 100;
+  const r = t <= 66 ? 255 : 329.698727446 * Math.pow(t - 60, -0.1332047592);
+  const g = t <= 66 ? 99.4708025861 * Math.log(t) - 161.1195681661 : 288.1221695283 * Math.pow(t - 60, -0.0755148492);
+  const b = t >= 66 ? 255 : t <= 19 ? 0 : 138.5177312231 * Math.log(t - 10) - 305.0447927307;
+  const c = [r, g, b].map(x => Math.max(0, Math.min(255, x)) / 255), mx = Math.max(...c) || 1;
+  return c.map(x => x / mx);
+}
+function dsInit() {
+  DS.tried = true;
+  try {
+    const c = document.createElement('canvas');
+    const opt = { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false };
+    const gl = c.getContext('webgl', opt) || c.getContext('experimental-webgl', opt);
+    if (!gl) return;
+    DS.cv = c; DS.gl = gl;
+    DS.vtf = gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) > 0;
+    DS.maxPt = Math.min(128, gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1] || 64);
+    DS.pMW = dsProg(gl, DS_MW_VS, DS_MW_FS);
+    DS.pST = dsProg(gl, DS_ST_VS(DS.vtf), DS_ST_FS);
+    DS.tri = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, DS.tri); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const tex = (wrapS, filt) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrapS); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filt); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filt); return t; };
+    DS.lumTex = tex(gl.CLAMP_TO_EDGE, gl.LINEAR);
+    c.addEventListener('webglcontextlost', e => { e.preventDefault(); DS.ok = false; DS.mwOn = false; DS.starsOn = false; S.dirty = true; });
+    DS.ok = true;
+    const img = new Image();
+    img.onload = () => {
+      if (!DS.ok) return;
+      try {
+        DS.mwTex = tex(gl.REPEAT, gl.LINEAR);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
+        DS.mwOn = true; S.dirty = true;
+      } catch (e) {}
+    };
+    img.src = 'milkyway.jpg';
+    fetch('stars7.bin').then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(buf => {
+      if (!DS.ok) return;
+      const dv = new DataView(buf), n = Math.floor(buf.byteLength / 8), f = new Float32Array(n * 7);
+      for (let i = 0; i < n; i++) {
+        const ra = dv.getUint16(i * 8, true) / 100 * D2R, dec = dv.getInt16(i * 8 + 2, true) / 100 * D2R;
+        const mag = dv.getInt16(i * 8 + 4, true) / 100, bv = dv.getInt16(i * 8 + 6, true) / 1000, cd = Math.cos(dec), col = bvRGB(bv);
+        f.set([cd * Math.cos(ra), cd * Math.sin(ra), Math.sin(dec), mag, col[0], col[1], col[2]], i * 7);
+      }
+      DS.starBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, DS.starBuf); gl.bufferData(gl.ARRAY_BUFFER, f, gl.STATIC_DRAW);
+      DS.nStars = n; DS.starsOn = n > 0; S.dirty = true;
+    }).catch(() => {});
+  } catch (e) { DS.ok = false; DS.err = String(e && e.message || e); }
+}
+const dsStarsOn = () => RS.sky && DS.ok && DS.starsOn;
+// set a uniform only if the shader uses it (unused ones are dropped by the compiler)
+function dsU(pr, name, ...v) { const l = pr.u[name]; if (l) DS.gl['uniform' + v.length + 'f'](l, ...v); }
+function dsUniforms(pr) {
+  const v3 = (n, a) => dsU(pr, n, a[0], a[1], a[2]);
+  v3('uF', F); v3('uR', R); v3('uU', U); v3('uE', EQB.e); v3('uN', EQB.n); v3('uZ', EQB.u);
+  dsU(pr, 'uWH', W, H); dsU(pr, 'uGrid', SK.gw, SK.gh);
+  dsU(pr, 'uSC', SC); dsU(pr, 'uCell', SK.cs); dsU(pr, 'uKext', P.kExt || 0.27);
+  if (pr.u.uLum) { DS.gl.activeTexture(DS.gl.TEXTURE0); DS.gl.bindTexture(DS.gl.TEXTURE_2D, DS.lumTex); DS.gl.uniform1i(pr.u.uLum, 0); }
+}
+function dsDraw() {
+  try { dsDrawInner(); } catch (e) { DS.ok = false; DS.mwOn = false; DS.starsOn = false; DS.err = String(e && e.message || e); P.mw = MW.px ? P.mw : 0; }
+}
+function dsDrawInner() {
+  if (!RS.sky || !SK.lum) return;
+  if (!DS.tried) dsInit();
+  if (!DS.ok || !(DS.mwOn || DS.starsOn)) return;
+  const t0 = performance.now(), gl = DS.gl, c = DS.cv;
+  if (gl.isContextLost()) { DS.ok = false; return; }
+  const sc = Math.min(window.devicePixelRatio || 1, 2) * DS.scale;
+  const pw = Math.max(1, Math.round(W * sc)), ph = Math.max(1, Math.round(H * sc));
+  if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; }
+  gl.viewport(0, 0, pw, ph); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  // sky brightness and cloud cover from the sky grid: R limiting magnitude, G cloud, B sky brightness
+  const gw = SK.gw, gh = SK.gh, n = gw * gh;
+  if (!DS.lumArr || DS.lumArr.length !== n * 4) DS.lumArr = new Uint8Array(n * 4);
+  const a = DS.lumArr;
+  for (let i = 0, k = 0; i < n; i++, k += 4) {
+    const l = SK.lum[i];
+    a[k] = Math.max(0, Math.min(255, (limMag(l) + 2) * 25.5)); a[k + 1] = SK.den[i] * 255; a[k + 2] = Math.min(255, l * 2550); a[k + 3] = 255;
+  }
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, DS.lumTex);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gw, gh, 0, gl.RGBA, gl.UNSIGNED_BYTE, a);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+  if (DS.mwOn && DS.mwTex) {
+    const pr = DS.pMW; gl.useProgram(pr.p); dsUniforms(pr);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, DS.mwTex); if (pr.u.uMW) gl.uniform1i(pr.u.uMW, 1);
+    dsU(pr, 'uPix', pw, ph); dsU(pr, 'uK', W / pw, H / ph); dsU(pr, 'uGain', DS.mwGain); dsU(pr, 'uFloor', DS.mwFloor);
+    const ap = pr.a('aP'); gl.bindBuffer(gl.ARRAY_BUFFER, DS.tri); gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 2, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disableVertexAttribArray(ap);
+  }
+  if (DS.starsOn && DS.starBuf) {
+    const pr = DS.pST; gl.useProgram(pr.p); dsUniforms(pr);
+    dsU(pr, 'uScale', sc); dsU(pr, 'uZoom', Math.max(0.75, Math.min(1.8, Math.sqrt(70 / S.fov))));
+    dsU(pr, 'uLimZen', P.limZen || 6); dsU(pr, 'uMaxPt', DS.maxPt);
+    const as = pr.a('aS'), ac = pr.a('aC');
+    gl.bindBuffer(gl.ARRAY_BUFFER, DS.starBuf);
+    gl.enableVertexAttribArray(as); gl.vertexAttribPointer(as, 4, gl.FLOAT, false, 28, 0);
+    gl.enableVertexAttribArray(ac); gl.vertexAttribPointer(ac, 3, gl.FLOAT, false, 28, 16);
+    gl.drawArrays(gl.POINTS, 0, DS.nStars);
+    gl.disableVertexAttribArray(as); gl.disableVertexAttribArray(ac);
+  }
+  cx.save(); cx.globalCompositeOperation = 'lighter'; cx.drawImage(c, 0, 0, pw, ph, 0, 0, W, H); cx.restore();
+  // keep the frame rate up on slower phones: draw this layer at a lower resolution if it is slow
+  DS.ms = DS.ms * 0.9 + (performance.now() - t0) * 0.1;
+  if (DS.ms > 14 && DS.scale > 0.5) { DS.scale = 0.5; DS.ms = 6; }
+}
+DS.mwGain = 0.55; DS.mwFloor = 0.05;
+DS.dbg = /dsdebug/.test(location.search);
+(() => { const m = /mwgain=([0-9.]+)/.exec(location.search); if (m) DS.mwGain = +m[1]; })();
+
+/* the Moon from NASA's map, turned and lit as it really is now */
+function moonTexLoad() {
+  DS.moonTry = true;
+  const img = new Image();
+  img.onload = () => {
+    try {
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      DS.moon = { w: c.width, h: c.height, d: g.getImageData(0, 0, c.width, c.height).data }; S.dirty = true;
+    } catch (e) {}
+  };
+  img.src = 'moon.jpg';
+}
+function moonAxes(time) {   // the Moon's north pole, and its longitude 0 and 90° E directions, in J2000 coordinates
+  try {
+    const ax = A.RotationAxis('Moon', time), P0 = [ax.north.x, ax.north.y, ax.north.z];
+    const a0 = ax.ra * 15 * D2R, Q = [-Math.sin(a0), Math.cos(a0), 0], E2 = cross(P0, Q), w = ax.spin * D2R;
+    const M = [0, 1, 2].map(i => Math.cos(w) * Q[i] + Math.sin(w) * E2[i]);
+    DS.moonAx = { P: P0, M, E: cross(P0, M) };
+  } catch (e) { DS.moonAx = null; }
+}
+function drawMoonReal(b, x, y, r, alpha) {
+  try { return drawMoonInner(b, x, y, r, alpha); } catch (e) { DS.moon = null; return false; }
+}
+function drawMoonInner(b, x, y, r, alpha) {
+  const T = DS.moon, ax = DS.moonAx;
+  if (!T || !ax) return false;
+  const d = b.v;
+  let t1 = cross([0, 0, 1], d); if (Math.hypot(t1[0], t1[1], t1[2]) < 1e-6) t1 = [1, 0, 0]; t1 = norm(t1);
+  const t2 = cross(d, t1), e = 1e-3;
+  const p0 = proj(d, -0.99), p1 = proj(norm([d[0] + e * t1[0], d[1] + e * t1[1], d[2] + e * t1[2]]), -0.99),
+        p2 = proj(norm([d[0] + e * t2[0], d[1] + e * t2[1], d[2] + e * t2[2]]), -0.99);
+  if (!p0 || !p1 || !p2) return false;
+  const j00 = (p1[0] - p0[0]) / e, j01 = (p2[0] - p0[0]) / e, j10 = (p1[1] - p0[1]) / e, j11 = (p2[1] - p0[1]) / e;
+  const det = j00 * j11 - j01 * j10; if (!det) return false;
+  const k = Math.sqrt(Math.abs(det)) / r, i00 = j11 / det * k, i01 = -j01 / det * k, i10 = -j10 / det * k, i11 = j00 / det * k;
+  // lighting: direction from the Moon to the Sun
+  const sun = byName('Sun'), sv = norm([sun.v[0] * sun.dist - d[0] * b.dist, sun.v[1] * sun.dist - d[1] * b.dist, sun.v[2] * sun.dist - d[2] * b.dist]);
+  const toEq = v => [v[0] * EQB.e[0] + v[1] * EQB.n[0] + v[2] * EQB.u[0], v[0] * EQB.e[1] + v[1] * EQB.n[1] + v[2] * EQB.u[1], v[0] * EQB.e[2] + v[1] * EQB.n[2] + v[2] * EQB.u[2]];
+  const dq = toEq(d), aq = toEq(t1), bq = toEq(t2), sq = toEq(sv);
+  const dP = dot(dq, ax.P), dM = dot(dq, ax.M), dE = dot(dq, ax.E), aP = dot(aq, ax.P), aM = dot(aq, ax.M), aE = dot(aq, ax.E);
+  const bP = dot(bq, ax.P), bM = dot(bq, ax.M), bE = dot(bq, ax.E), sd = dot(sv, d), sa = dot(sv, t1), sb = dot(sv, t2);
+  const es = moonFrac < 0.4 ? 0.035 * (1 - moonFrac / 0.4) : 0;     // earthshine on the dark part of a crescent
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), R0 = Math.ceil(r * dpr) + 1, N = 2 * R0;
+  const c = DS.moonCv; if (c.width !== N || c.height !== N) { c.width = N; c.height = N; }
+  const g = c.getContext('2d'), im = g.createImageData(N, N), o = im.data, TD = T.d, TW = T.w, TH = T.h;
+  for (let py = 0; py < N; py++) {
+    const dy = (py + 0.5 - R0) / dpr;
+    for (let px = 0; px < N; px++) {
+      const dx = (px + 0.5 - R0) / dpr;
+      const u1 = i00 * dx + i01 * dy, u2 = i10 * dx + i11 * dy, rr = u1 * u1 + u2 * u2;
+      const edge = (1 - Math.sqrt(rr)) * r * dpr + 0.5; if (edge <= 0) continue;
+      const mu = Math.sqrt(Math.max(0, 1 - rr));
+      // surface normal = -mu*d + u1*t1 + u2*t2
+      const nP = -mu * dP + u1 * aP + u2 * bP, nM = -mu * dM + u1 * aM + u2 * bM, nE = -mu * dE + u1 * aE + u2 * bE;
+      const lat = Math.asin(Math.max(-1, Math.min(1, nP))), lon = Math.atan2(nE, nM);
+      const tx = Math.min(TW - 1, ((lon / (2 * Math.PI) + 0.5) * TW) | 0), ty = Math.min(TH - 1, ((0.5 - lat / Math.PI) * TH) | 0), ti = (ty * TW + tx) * 4;
+      const mu0 = -mu * sd + u1 * sa + u2 * sb;
+      let I = mu0 > 0 ? 2 * mu0 / (mu0 + mu + 1e-6) : 0;
+      I = Math.pow(Math.min(1.2, I), 0.4545) * 1.02 + (mu0 < 0.02 ? es : 0);
+      const cov = Math.min(1, edge), q = (py * N + px) * 4;
+      o[q] = Math.min(255, TD[ti] * I * cov); o[q + 1] = Math.min(255, TD[ti + 1] * I * cov); o[q + 2] = Math.min(255, TD[ti + 2] * I * cov * 1.02);
+      o[q + 3] = 255;
+    }
+  }
+  g.putImageData(im, 0, 0);
+  // "screen" adds the Moon's light to the sky like "lighter" at night, but keeps the maria visible against a blue day sky
+  cx.save(); cx.globalCompositeOperation = 'screen'; cx.globalAlpha = alpha * (1 - 0.3 * (P.day || 0));
+  cx.drawImage(c, x - R0 / dpr, y - R0 / dpr, N / dpr, N / dpr); cx.restore();
+  return true;
+}
+// a planet as the eye sees it: a bright point with a soft glow
+function hexRGB(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function drawPlanetGlow(b, x, y, r) {
+  const c = hexRGB(b.color).join(','), R2 = r * 2.4, g = cx.createRadialGradient(x, y, 0, x, y, R2);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.16, 'rgba(' + c + ',.95)'); g.addColorStop(0.3, 'rgba(' + c + ',.42)');
+  g.addColorStop(0.6, 'rgba(' + c + ',.1)'); g.addColorStop(1, 'rgba(' + c + ',0)');
+  cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, R2, 0, Math.PI * 2); cx.fill();
+}
+
 function draw() {
   updateView();
   SC = (Math.max(W, 1) / 2) / (2 * Math.tan(S.fov * D2R / 4));
   const zoom = 70 / S.fov;
   skyParams(Date.now());
   let starVis;
-  if (RS.sky) { drawSkyReal(); starVis = Math.max(0.22, Math.min(1, (P.limZen - 0.5) / 3.5)); }
+  if (RS.sky && !DS.moonTry) moonTexLoad();
+  if (RS.sky) { drawSkyReal(); dsDraw(); starVis = Math.max(0.22, Math.min(1, (P.limZen - 0.5) / 3.5)); }
   else {
     const [g0, g1] = skyColors();
     const grd = cx.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, g0); grd.addColorStop(1, g1);
@@ -1957,7 +2270,8 @@ function draw() {
     cx.font = '500 11px "Space Grotesk",system-ui,sans-serif'; cx.fillStyle = 'rgba(140,165,225,' + (0.55 * starVis) + ')'; cx.textAlign = 'center';
     for (const c of CNAMES) { const q = proj(c.v, 0.2); if (q && q[0] > 0 && q[0] < W && q[1] > 0 && q[1] < H) cx.fillText(c.name, q[0], q[1]); }
   }
-  // stars
+  // stars (with the WebGL layer on, the catalog stars are drawn there; these still give labels and taps)
+  const dsOn = dsStarsOn();
   const limit = 3.2 + 1.8 * Math.min(1, zoom);
   for (const s of STARS) {
     s.on = false;
@@ -1966,7 +2280,7 @@ function draw() {
     let al = starVis * (s.mag < 4 ? 1 : 0.75), mm = s.mag;
     if (RS.sky) { const rv = realVis(s, q[0], q[1], s.mag < 2.5 ? 0.16 : s.mag < 3.5 ? 0.08 : 0); al = rv[0] * (s.mag < 4 ? 1 : 0.8); mm = Math.min(s.mag + 1.5, rv[1]); }
     const r = Math.max(0.55, (2.9 - 0.48 * mm) * Math.min(1.8, Math.sqrt(zoom)));
-    if (al > 0.02) { cx.globalAlpha = al; cx.fillStyle = starColor(s.bv); cx.beginPath(); cx.arc(q[0], q[1], r, 0, Math.PI * 2); cx.fill(); }
+    if (al > 0.02 && !dsOn) { cx.globalAlpha = al; cx.fillStyle = starColor(s.bv); cx.beginPath(); cx.arc(q[0], q[1], r, 0, Math.PI * 2); cx.fill(); }
     s.sx = q[0]; s.sy = q[1]; s.on = true; pts.push(s);
   }
   cx.globalAlpha = 1;
@@ -1989,7 +2303,8 @@ function draw() {
       gl.addColorStop(0, 'rgba(' + sc + ',.5)'); gl.addColorStop(1, 'rgba(' + sc + ',0)');
       cx.fillStyle = gl; cx.beginPath(); cx.arc(q[0], q[1], r * 4, 0, Math.PI * 2); cx.fill();
       cx.fillStyle = RS.sky ? 'rgb(' + sc + ')' : b.color; cx.beginPath(); cx.arc(q[0], q[1], r, 0, Math.PI * 2); cx.fill();
-    } else if (b.name === 'Moon') drawMoon(b, q[0], q[1], r);
+    } else if (b.name === 'Moon') { if (!(RS.sky && DS.moon && drawMoonReal(b, q[0], q[1], r, ba))) drawMoon(b, q[0], q[1], r); }
+    else if (dsOn) drawPlanetGlow(b, q[0], q[1], r);
     else {
       cx.fillStyle = b.color; cx.beginPath(); cx.arc(q[0], q[1], r, 0, Math.PI * 2); cx.fill();
       if (b.name === 'Saturn') { cx.strokeStyle = b.color; cx.lineWidth = 1.2; cx.beginPath(); cx.ellipse(q[0], q[1], r * 2.1, r * 0.7, -0.35, 0, Math.PI * 2); cx.stroke(); }
@@ -2044,6 +2359,7 @@ function draw() {
   cx.beginPath(); cx.arc(W / 2, H / 2, 16, 0, Math.PI * 2); cx.stroke();
 
   FRAME.pts = pts;
+  if (DS.dbg) { cx.font = '12px system-ui,sans-serif'; cx.fillStyle = '#ff0'; cx.textAlign = 'left'; cx.fillText('gl ' + DS.ok + ' mw ' + DS.mwOn + ' stars ' + DS.nStars + ' vtf ' + DS.vtf + ' moon ' + !!DS.moon + ' ms ' + DS.ms.toFixed(1) + ' x' + DS.scale + ' ' + (DS.err || ''), 8, H - 60); }
   // status
   const [fa, fz] = altaz(F);
   $('facing').textContent = 'Facing ' + dirName(fz) + ' ' + Math.round(fz) + '° · ' + (fa >= 0 ? 'up ' : 'down ') + Math.abs(Math.round(fa)) + '°';
@@ -2797,7 +3113,7 @@ addEventListener('online', () => { wxRefresh(false); hzEnsure(false); });
 compute(); loadSats(); updateView(); $('where').textContent = whereText(); renderWx();
 requestAnimationFrame(loop);
 /* shared with the solar system map script below */
-window.SKYAPP = { A, S, PE, PD, PROBES, BODIES, showCard, hint, esc, store, fmtKm, AU_KM, SK, RS, HZ, WX, P, drawSkyReal };
+window.SKYAPP = { A, S, PE, PD, PROBES, BODIES, showCard, hint, esc, store, fmtKm, AU_KM, SK, RS, HZ, WX, P, drawSkyReal, DS, EQB };
 }
 </script>
 <script>
