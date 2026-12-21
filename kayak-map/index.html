@@ -10,7 +10,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Kayak">
 <meta name="theme-color" content="#0b3442">
-<link rel="apple-touch-icon" id="ico" href="">
+<link rel="apple-touch-icon" id="ico" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -788,7 +789,7 @@ $('importin').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(
 /* ================= ICON + START ================= */
 try{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d');x.fillStyle='#0b3442';x.fillRect(0,0,180,180);x.fillStyle='#11505f';x.fillRect(0,110,180,70);
   x.save();x.translate(90,92);x.rotate(-0.5);x.fillStyle='#ff7a1a';x.beginPath();x.ellipse(0,0,70,14,0,0,Math.PI*2);x.fill();x.fillStyle='#0b3442';x.beginPath();x.ellipse(4,0,14,6,0,0,Math.PI*2);x.fill();x.restore();
-  x.strokeStyle='#e8f3f2';x.lineWidth=6;x.lineCap='round';x.beginPath();x.moveTo(40,40);x.lineTo(140,150);x.stroke();$('ico').href=c.toDataURL('image/png')}catch(e){}
+  x.strokeStyle='#e8f3f2';x.lineWidth=6;x.lineCap='round';x.beginPath();x.moveTo(40,40);x.lineTo(140,150);x.stroke()}catch(e){}
 setBoat(S.boat);
 buildDays();render();
 if(D.fetched&&D.fetched.wx)setUpd(ago(D.fetched.wx),'var(--nd)');
