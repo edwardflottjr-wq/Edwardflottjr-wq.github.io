@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#000000">
+<title>Astro camera test</title>
+<meta name="claude:search" content="A night-friendly camera capability tester for iPhone Safari. It opens the rear camera, lists every control the browser reports (exposure, ISO, focus, white balance, zoom, torch, frame rate, resolution), offers sliders to try each one, tests the Image Capture API, and builds a plain-text report to copy. Dark red-on-black interface for use outdoors at night.">
+<style>
+:root{color-scheme:dark;--bg:#000;--panel:#120303;--line:#3a0a0a;--ink:#ff4a3d;--dim:#b33328;--faint:#6e1d16;--ok:#ff8a5c;--bad:#7a2a22}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,sans-serif;overflow-x:clip}
+body{padding:max(12px,env(safe-area-inset-top)) 14px 40px}
+main{max-width:760px;margin:0 auto}
+h1{font-size:30px;line-height:1.1;margin:6px 0 4px;font-weight:700}
+h2{font-size:19px;margin:26px 0 8px;font-weight:600;border-bottom:1px solid var(--line);padding-bottom:4px}
+p{margin:6px 0;color:var(--dim)}
+.lead{font-size:15px}
+#warn{display:none;background:#2a0505;border:1px solid var(--dim);border-radius:10px;padding:12px;margin:12px 0;color:var(--ink)}
+#warn.on{display:block}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+button,select{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--dim);border-radius:10px;min-height:44px;padding:8px 14px}
+button:active{background:#2a0505}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+button.main{background:#3a0707;font-weight:600}
+button[disabled]{opacity:.4}
+#vidwrap{position:relative;background:#050000;border:1px solid var(--line);border-radius:12px;overflow:hidden;aspect-ratio:4/3;margin-top:10px}
+video{width:100%;height:100%;object-fit:contain;display:block}
+#vidwrap.dim video{filter:sepia(1) saturate(4) hue-rotate(-40deg) brightness(.6)}
+#vidinfo{position:absolute;left:8px;bottom:6px;font-size:13px;background:rgba(0,0,0,.6);padding:2px 6px;border-radius:6px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:500}
+td.y{color:var(--ok);font-weight:600}
+td.n{color:var(--bad)}
+code{font-size:13px;overflow-wrap:anywhere}
+.ctl{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0}
+.ctl b{display:block;margin-bottom:4px}
+.ctl .v{color:var(--ok)}
+.ctl .res{font-size:13px;color:var(--dim);margin-top:4px;overflow-wrap:anywhere}
+input[type=range]{width:100%;accent-color:var(--ink);height:44px}
+input[type=checkbox]{width:26px;height:26px;accent-color:var(--ink)}
+input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--dim);border-radius:10px;min-height:44px;padding:8px 10px;width:12em}
+#log{font:13px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;max-height:240px;overflow:auto;color:var(--dim)}
+textarea{width:100%;min-height:200px;font:12px/1.4 ui-monospace,Menlo,monospace;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px}
+#shot{max-width:100%;border:1px solid var(--line);border-radius:10px;display:none;margin-top:8px}
+.small{font-size:13px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--dim)}.stack td:empty{display:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Astro camera test</h1>
+<p class="lead">This checks which camera controls Safari lets a web page use on your iPhone. Tap Start camera, let it list what is supported, try the sliders, then tap Copy report and paste it back to Claude.</p>
+
+<div id="warn"></div>
+
+<div class="row">
+  <button id="start" class="main">Start camera</button>
+  <select id="cam" aria-label="Camera"><option value="">Rear camera (default)</option></select>
+  <button id="stop" disabled>Stop</button>
+  <button id="dim">Red preview</button>
+</div>
+
+<div id="vidwrap"><video id="v" playsinline muted autoplay></video><div id="vidinfo">Camera off</div></div>
+
+<div class="row">
+  <button id="maxres" disabled>Try max resolution</button>
+  <button id="copy" class="main">Copy report</button>
+</div>
+<p class="small" id="copymsg"></p>
+
+<h2>Track settings now</h2>
+<table class="stack"><thead><tr><th>Setting</th><th>Value</th></tr></thead><tbody id="settings"><tr><td colspan="2">Start the camera to see settings.</td></tr></tbody></table>
+
+<h2>What the browser reports</h2>
+<p class="small">“Supported” means the browser lists it as a capability on this camera. A setting that only appears in the browser's general list, but not on the camera, usually cannot be changed.</p>
+<table class="stack"><thead><tr><th>Control</th><th>Supported</th><th>Range or options</th><th>Current</th></tr></thead><tbody id="caps"><tr><td colspan="4">Start the camera to see capabilities.</td></tr></tbody></table>
+
+<h2>Try each control</h2>
+<p class="small">Each change calls applyConstraints. The line under each control shows whether Safari accepted it and what the camera actually reports afterwards.</p>
+<div id="controls"><p>Controls appear here once the camera is running.</p></div>
+
+<h2>Image Capture API</h2>
+<div class="row">
+  <button id="ic" disabled>Test Image Capture</button>
+  <button id="snap" disabled>Take photo</button>
+  <button id="grab" disabled>Grab frame</button>
+</div>
+<div id="icout" class="small"><p>Not tested yet.</p></div>
+<img id="shot" alt="Test photo from the camera">
+
+<h2>Log</h2>
+<div id="log"></div>
+
+<h2>Report</h2>
+<div class="row"><label for="iosver" class="small">iOS version (Settings, General, About):</label><input type="text" id="iosver" placeholder="e.g. 26.2" autocomplete="off"></div>
+<p class="small">Safari on iOS 26 and later reports an older, frozen iOS number in its user agent, so typing the real version here makes the report accurate.</p>
+<textarea id="report" readonly aria-label="Report text"></textarea>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const v = $('v');
+let stream = null, track = null, imageCapture = null;
+const logLines = [];
+const applyResults = [];
+const icResults = [];
+
+const KNOWN = ['width','height','aspectRatio','frameRate','facingMode','resizeMode','deviceId','groupId',
+  'exposureMode','exposureTime','exposureCompensation','iso','brightness','contrast','saturation','sharpness',
+  'focusMode','focusDistance','pointsOfInterest','whiteBalanceMode','colorTemperature','zoom','pan','tilt','torch',
+  'backgroundBlur','powerEfficient'];
+const ADJUSTABLE = ['exposureMode','exposureTime','exposureCompensation','iso','brightness','contrast','saturation','sharpness',
+  'focusMode','focusDistance','whiteBalanceMode','colorTemperature','zoom','pan','tilt','torch','frameRate'];
+// Manual values that need a matching mode set to "manual" in the same call
+const NEEDS_MANUAL = {exposureTime:'exposureMode', iso:'exposureMode', focusDistance:'focusMode', colorTemperature:'whiteBalanceMode'};
+const UNITS = {exposureTime:' (units of 100 µs per spec)', focusDistance:' m', colorTemperature:' K', frameRate:' fps'};
+
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmt(x){
+  if (x === undefined) return '';
+  if (Array.isArray(x)) return x.length ? x.join(', ') : '(empty list)';
+  if (x && typeof x === 'object') {
+    if ('min' in x || 'max' in x) return `${x.min} to ${x.max}${x.step!==undefined?` step ${x.step}`:''}`;
+    return JSON.stringify(x);
+  }
+  if (typeof x === 'number') return String(+x.toFixed(6));
+  return String(x);
+}
+function log(msg){
+  const t = new Date().toLocaleTimeString();
+  logLines.push(`[${t}] ${msg}`);
+  $('log').textContent = logLines.slice(-80).join('\n');
+  $('log').scrollTop = 1e9;
+  buildReport();
+}
+function warn(html){ $('warn').innerHTML = html; $('warn').classList.add('on'); }
+
+function envInfo(){
+  const ua = navigator.userAgent;
+  const ios = (ua.match(/OS (\d+[_\d]*) like Mac OS X/)||[])[1];
+  const saf = (ua.match(/Version\/([\d.]+)/)||[])[1];
+  return {
+    ua, iosFromUA: ios ? ios.replace(/_/g,'.') : 'not found',
+    safariFromUA: saf || 'not found',
+    standalone: !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches),
+    secure: window.isSecureContext,
+    framed: window.top !== window.self,
+    hasMediaDevices: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
+    hasImageCapture: typeof window.ImageCapture === 'function',
+    hasGetCapabilities: typeof MediaStreamTrack !== 'undefined' && typeof MediaStreamTrack.prototype.getCapabilities === 'function',
+    screen: `${screen.width}x${screen.height} @${devicePixelRatio}x`
+  };
+}
+
+function preflight(){
+  const e = envInfo();
+  if (!e.secure) warn('This page is not on a secure (https) address, so Safari will not allow the camera. Open it from your GitHub Pages copy.');
+  else if (!e.hasMediaDevices) warn('This browser view does not offer camera access at all. If you are looking at it inside the Claude app or a claude.ai preview, that frame blocks the camera. Open your GitHub Pages copy in Safari instead.');
+  else if (e.framed) warn('This page is running inside another page’s frame. Camera access is often blocked there (the claude.ai viewer blocks it). If Start camera fails, open your GitHub Pages copy in Safari.');
+}
+
+async function listCameras(){
+  try{
+    const devs = await navigator.mediaDevices.enumerateDevices();
+    const cams = devs.filter(d => d.kind === 'videoinput');
+    const sel = $('cam'), cur = sel.value;
+    sel.innerHTML = '<option value="">Rear camera (default)</option>' +
+      cams.map((d,i) => `<option value="${esc(d.deviceId)}">${esc(d.label || 'Camera '+(i+1))}</option>`).join('');
+    sel.value = cur;
+    log(`Cameras found: ${cams.length}${cams.length? ' — ' + cams.map(c=>c.label||'(no label)').join(' | ') : ''}`);
+    return cams;
+  }catch(err){ log('enumerateDevices failed: '+err.name+': '+err.message); return []; }
+}
+
+async function start(){
+  if (!navigator.mediaDevices?.getUserMedia){ preflight(); log('getUserMedia is not available here.'); return; }
+  stop();
+  const devId = $('cam').value;
+  const video = devId
+    ? {deviceId:{exact:devId}, width:{ideal:4032}, height:{ideal:3024}}
+    : {facingMode:{ideal:'environment'}, width:{ideal:4032}, height:{ideal:3024}};
+  log('Requesting camera: ' + JSON.stringify(video));
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({video, audio:false});
+  }catch(err){
+    log(`getUserMedia failed: ${err.name}: ${err.message}`);
+    if (err.name === 'NotAllowedError') warn('Camera permission was refused. If you are inside the Claude app or a claude.ai preview, that frame blocks the camera; open your GitHub Pages copy in Safari. Otherwise check Settings, Safari, Camera.');
+    else warn('The camera did not start: ' + esc(err.name) + '. See the log below.');
+    return;
+  }
+  track = stream.getVideoTracks()[0];
+  v.srcObject = stream;
+  try{ await v.play(); }catch(e){ log('video.play(): '+e.name); }
+  track.addEventListener('ended', ()=>log('Track ended.'));
+  log(`Camera started: ${track.label}`);
+  $('stop').disabled = false; $('maxres').disabled = false; $('ic').disabled = false;
+  await listCameras();
+  refresh();
+  buildControls();
+}
+
+function stop(){
+  if (stream){ stream.getTracks().forEach(t=>t.stop()); log('Camera stopped.'); }
+  stream = track = imageCapture = null;
+  v.srcObject = null;
+  $('stop').disabled = true; $('maxres').disabled = true; $('ic').disabled = true; $('snap').disabled = true; $('grab').disabled = true;
+  $('vidinfo').textContent = 'Camera off';
+}
+
+function getCaps(){ try{ return track && track.getCapabilities ? track.getCapabilities() : null; }catch(e){ log('getCapabilities threw: '+e.message); return null; } }
+function getSets(){ try{ return track && track.getSettings ? track.getSettings() : null; }catch(e){ log('getSettings threw: '+e.message); return null; } }
+function supportedList(){ try{ return navigator.mediaDevices.getSupportedConstraints(); }catch(e){ return {}; } }
+
+function refresh(){
+  const s = getSets() || {}, c = getCaps(), sup = supportedList();
+  $('vidinfo').textContent = s.width ? `${s.width} × ${s.height} @ ${s.frameRate ? (+s.frameRate).toFixed(1) : '?'} fps` : 'Running';
+  $('settings').innerHTML = Object.keys(s).length
+    ? Object.keys(s).sort().map(k=>`<tr><td>${esc(k)}</td><td><code>${esc(fmt(s[k]))}</code></td></tr>`).join('')
+    : '<tr><td colspan="2">getSettings() returned nothing.</td></tr>';
+  if (!c){
+    $('caps').innerHTML = '<tr><td colspan="4">getCapabilities() is not available in this browser.</td></tr>';
+  } else {
+    const keys = [...new Set([...KNOWN, ...Object.keys(c)])];
+    $('caps').innerHTML = keys.map(k=>{
+      const has = k in c;
+      const listed = !!sup[k];
+      const status = has ? 'Yes' : (listed ? 'Listed, not on this camera' : 'No');
+      return `<tr><td>${esc(k)}</td><td class="${has?'y':'n'}">${status}</td><td><code>${esc(has?fmt(c[k]):'')}</code></td><td><code>${esc(fmt(s[k]))}</code></td></tr>`;
+    }).join('');
+  }
+  buildReport();
+}
+
+function buildControls(){
+  const c = getCaps(), box = $('controls');
+  if (!c){ box.innerHTML = '<p>getCapabilities() is missing, so there is nothing to adjust.</p>'; return; }
+  const keys = ADJUSTABLE.filter(k => k in c);
+  if (!keys.length){ box.innerHTML = '<p>Safari reports no adjustable controls on this camera.</p>'; return; }
+  const s = getSets() || {};
+  box.innerHTML = keys.map(k=>{
+    const cap = c[k];
+    let input = '';
+    if (Array.isArray(cap) && cap.length && cap.every(x=>typeof x === 'boolean')) {
+      input = `<input type="checkbox" id="c_${k}" ${s[k]?'checked':''} aria-label="${k}">`;
+    } else if (Array.isArray(cap)) {
+      input = `<select id="c_${k}" aria-label="${k}">${cap.map(o=>`<option ${o===s[k]?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+    } else if (cap && typeof cap === 'object' && 'min' in cap) {
+      const step = cap.step || (cap.max - cap.min) / 100 || 1;
+      const val = (typeof s[k] === 'number') ? s[k] : cap.min;
+      input = `<input type="range" id="c_${k}" min="${cap.min}" max="${cap.max}" step="${step}" value="${val}" aria-label="${k}">`;
+    } else {
+      input = `<span class="small">Reported as <code>${esc(fmt(cap))}</code>; no control offered.</span>`;
+    }
+    return `<div class="ctl"><b>${esc(k)}${UNITS[k]||''} <span class="v" id="v_${k}">${esc(fmt(s[k]))}</span></b>${input}<div class="res" id="r_${k}"></div></div>`;
+  }).join('');
+  keys.forEach(k=>{
+    const el = $('c_'+k); if (!el) return;
+    const ev = el.type === 'range' ? 'change' : 'change';
+    el.addEventListener(ev, ()=>{
+      let val = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.value;
+      applyOne(k, val);
+    });
+    if (el.type === 'range') el.addEventListener('input', ()=>{ $('v_'+k).textContent = el.value; });
+  });
+}
+
+async function applyOne(k, val){
+  if (!track) return;
+  const c = getCaps() || {};
+  const adv = {[k]: val};
+  const mode = NEEDS_MANUAL[k];
+  if (mode && Array.isArray(c[mode]) && c[mode].includes('manual')) adv[mode] = 'manual';
+  const res = $('r_'+k);
+  const t0 = performance.now();
+  try{
+    await track.applyConstraints({advanced:[adv]});
+    const after = getSets() || {};
+    const got = after[k];
+    const msg = `Accepted ${JSON.stringify(adv)} in ${Math.round(performance.now()-t0)} ms. Camera now reports ${k} = ${fmt(got)}${mode?`, ${mode} = ${fmt(after[mode])}`:''}.`;
+    res.textContent = msg; $('v_'+k).textContent = fmt(got);
+    applyResults.push(`${k}: OK ${JSON.stringify(adv)} -> reported ${fmt(got)}`);
+    log('applyConstraints ' + msg);
+  }catch(err){
+    const msg = `Refused: ${err.name}${err.constraint?` (${err.constraint})`:''}: ${err.message}`;
+    res.textContent = msg;
+    applyResults.push(`${k}: FAILED ${JSON.stringify(adv)} -> ${err.name} ${err.message}`);
+    log(`applyConstraints ${JSON.stringify(adv)} ${msg}`);
+  }
+  refresh();
+}
+
+async function tryMaxRes(){
+  const c = getCaps();
+  if (!c || !c.width){ log('No width/height capability reported.'); return; }
+  const w = c.width.max, h = c.height.max;
+  try{
+    await track.applyConstraints({width:{ideal:w}, height:{ideal:h}});
+    const s = getSets();
+    log(`Asked for ${w}×${h}; camera now gives ${s.width}×${s.height} @ ${s.frameRate} fps.`);
+    applyResults.push(`max resolution: asked ${w}x${h} -> got ${s.width}x${s.height}`);
+  }catch(err){
+    log(`Max resolution refused: ${err.name}: ${err.message}`);
+    applyResults.push(`max resolution: FAILED ${err.name} ${err.message}`);
+  }
+  refresh(); buildControls();
+}
+
+async function testIC(){
+  const out = $('icout');
+  icResults.length = 0;
+  if (typeof window.ImageCapture !== 'function'){
+    out.innerHTML = '<p>ImageCapture is not available in this browser.</p>';
+    icResults.push('ImageCapture: not present');
+    log('ImageCapture not present.'); return;
+  }
+  try{ imageCapture = new ImageCapture(track); icResults.push('ImageCapture: constructed OK'); }
+  catch(err){ out.innerHTML = `<p>ImageCapture constructor failed: ${esc(err.name)}</p>`; icResults.push('ImageCapture constructor failed: '+err.name+' '+err.message); log('ImageCapture constructor failed'); return; }
+  let html = '<p>ImageCapture is present.</p>';
+  for (const fn of ['getPhotoCapabilities','getPhotoSettings']){
+    if (typeof imageCapture[fn] !== 'function'){ html += `<p>${fn}: missing</p>`; icResults.push(`${fn}: missing`); continue; }
+    try{
+      const r = await imageCapture[fn]();
+      const flat = {};
+      for (const k in r) flat[k] = r[k];
+      html += `<p>${fn}:</p><table><tbody>${Object.keys(flat).map(k=>`<tr><td>${esc(k)}</td><td><code>${esc(fmt(flat[k]))}</code></td></tr>`).join('') || '<tr><td>(empty)</td></tr>'}</tbody></table>`;
+      icResults.push(`${fn}: ${JSON.stringify(flat)}`);
+    }catch(err){ html += `<p>${fn} failed: ${esc(err.name)}: ${esc(err.message)}</p>`; icResults.push(`${fn}: FAILED ${err.name} ${err.message}`); }
+  }
+  out.innerHTML = html;
+  $('snap').disabled = typeof imageCapture.takePhoto !== 'function';
+  $('grab').disabled = typeof imageCapture.grabFrame !== 'function';
+  icResults.push('takePhoto: ' + (typeof imageCapture.takePhoto === 'function' ? 'present' : 'missing'));
+  icResults.push('grabFrame: ' + (typeof imageCapture.grabFrame === 'function' ? 'present' : 'missing'));
+  log('Image Capture tested.');
+}
+
+async function takePhoto(){
+  const t0 = performance.now();
+  try{
+    const blob = await imageCapture.takePhoto();
+    const ms = Math.round(performance.now()-t0);
+    let dims = '?';
+    try{ const bmp = await createImageBitmap(blob); dims = `${bmp.width}×${bmp.height}`; bmp.close && bmp.close(); }catch(e){}
+    const img = $('shot'); img.src = URL.createObjectURL(blob); img.style.display = 'block';
+    const msg = `takePhoto OK: ${blob.type || 'unknown type'}, ${(blob.size/1024).toFixed(0)} KB, ${dims}, ${ms} ms`;
+    icResults.push(msg); log(msg);
+  }catch(err){ const msg = `takePhoto failed: ${err.name}: ${err.message}`; icResults.push(msg); log(msg); }
+  refresh();
+}
+
+async function grabFrame(){
+  const t0 = performance.now();
+  try{
+    const bmp = await imageCapture.grabFrame();
+    const msg = `grabFrame OK: ${bmp.width}×${bmp.height}, ${Math.round(performance.now()-t0)} ms`;
+    bmp.close && bmp.close();
+    icResults.push(msg); log(msg);
+  }catch(err){ const msg = `grabFrame failed: ${err.name}: ${err.message}`; icResults.push(msg); log(msg); }
+}
+
+function buildReport(){
+  const e = envInfo();
+  const s = getSets(), c = getCaps(), sup = supportedList();
+  const L = [];
+  L.push('ASTRO CAMERA TEST REPORT');
+  L.push('Time: ' + new Date().toString());
+  L.push('iOS version (typed): ' + ($('iosver').value.trim() || 'not entered'));
+  L.push('iOS from user agent: ' + e.iosFromUA + '   Safari from user agent: ' + e.safariFromUA);
+  L.push('User agent: ' + e.ua);
+  L.push(`Home Screen app: ${e.standalone}   Secure: ${e.secure}   In frame: ${e.framed}   Screen: ${e.screen}`);
+  L.push(`getUserMedia: ${e.hasMediaDevices}   getCapabilities: ${e.hasGetCapabilities}   ImageCapture: ${e.hasImageCapture}`);
+  L.push('');
+  L.push('Browser-wide supported constraints: ' + Object.keys(sup).filter(k=>sup[k]).sort().join(', '));
+  L.push('');
+  L.push('Camera: ' + (track ? track.label : '(not started)'));
+  if (c){
+    L.push('CAPABILITIES (this camera):');
+    for (const k of Object.keys(c).sort()) if (k!=='deviceId' && k!=='groupId') L.push(`  ${k}: ${fmt(c[k])}`);
+    const missing = KNOWN.filter(k=>!(k in c));
+    L.push('NOT REPORTED: ' + missing.join(', '));
+  } else L.push('CAPABILITIES: none (camera not started or getCapabilities missing)');
+  if (s){
+    L.push('SETTINGS NOW:');
+    for (const k of Object.keys(s).sort()) if (k!=='deviceId' && k!=='groupId') L.push(`  ${k}: ${fmt(s[k])}`);
+  }
+  L.push('');
+  L.push('APPLY TESTS:'); L.push(applyResults.length ? applyResults.map(x=>'  '+x).join('\n') : '  (none run)');
+  L.push('IMAGE CAPTURE:'); L.push(icResults.length ? icResults.map(x=>'  '+x).join('\n') : '  (not tested)');
+  L.push('');
+  L.push('LOG:'); L.push(logLines.slice(-40).join('\n'));
+  $('report').value = L.join('\n');
+  return $('report').value;
+}
+
+async function copyReport(){
+  const text = buildReport();
+  try{ await navigator.clipboard.writeText(text); $('copymsg').textContent = 'Report copied. Paste it into your chat with Claude.'; }
+  catch(err){
+    const ta = $('report'); ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
+    let ok = false; try{ ok = document.execCommand('copy'); }catch(e){}
+    $('copymsg').textContent = ok ? 'Report copied. Paste it into your chat with Claude.' : 'Copy was blocked here. The report text below is selected; use the system Copy, or press and hold to copy it.';
+  }
+}
+
+$('start').addEventListener('click', start);
+$('stop').addEventListener('click', stop);
+$('cam').addEventListener('change', ()=>{ if (stream) start(); });
+$('maxres').addEventListener('click', tryMaxRes);
+$('ic').addEventListener('click', testIC);
+$('snap').addEventListener('click', takePhoto);
+$('grab').addEventListener('click', grabFrame);
+$('copy').addEventListener('click', copyReport);
+$('dim').addEventListener('click', ()=>{ const w=$('vidwrap'); w.classList.toggle('dim'); $('dim').textContent = w.classList.contains('dim') ? 'Normal preview' : 'Red preview'; });
+$('iosver').addEventListener('input', buildReport);
+try{ const saved = localStorage.getItem('astro_iosver'); if (saved) $('iosver').value = saved; }catch(e){}
+$('iosver').addEventListener('change', ()=>{ try{ localStorage.setItem('astro_iosver', $('iosver').value); }catch(e){} });
+
+preflight();
+log('Page loaded. ' + (window.isSecureContext ? 'Secure context.' : 'NOT a secure context.'));
+}
+</script>
+</body>
+</html>
