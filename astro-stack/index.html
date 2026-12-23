@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#000000">
+<title>Night sky stacker</title>
+<meta name="claude:search" content="A phone-friendly night sky photo stacker. Pick a batch of star photos taken from a tripod; the page finds the stars, lines every photo up on them, averages them with optional rejection of plane and satellite trails, then lets you adjust levels and save one cleaner picture. Dark red-on-black interface for use outdoors, similar to DeepSkyStacker or Siril in a browser.">
+<style>
+:root{color-scheme:dark;--bg:#000;--panel:#120303;--line:#3a0a0a;--ink:#ff4a3d;--dim:#c2392d;--faint:#6e1d16;--ok:#ff8a5c;--bad:#8a2f25}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,sans-serif;overflow-x:clip}
+body{padding:max(12px,env(safe-area-inset-top)) 14px 48px}
+main{max-width:860px;margin:0 auto}
+h1{font-size:34px;line-height:1.05;margin:8px 0 6px;font-weight:700}
+h2{font-size:20px;margin:28px 0 8px;font-weight:600;border-bottom:1px solid var(--line);padding-bottom:4px}
+h3{font-size:16px;margin:16px 0 4px}
+p,li{color:var(--dim)}
+p{margin:6px 0}
+ul{padding-left:20px;margin:6px 0}
+a{color:var(--ok)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;margin:10px 0}
+label.f{display:block;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+label.f span{display:block;font-size:14px;color:var(--dim);margin-bottom:4px}
+button,select,.pick{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--dim);border-radius:10px;min-height:44px;padding:8px 14px}
+select{width:100%}
+button:active,.pick:active{background:#2a0505}
+button:focus-visible,select:focus-visible,input:focus-visible,.pick:focus-within{outline:2px solid var(--ok);outline-offset:2px}
+button.main,.pick{background:#3a0707;font-weight:600}
+button[disabled]{opacity:.4}
+.pick{display:inline-flex;align-items:center;cursor:pointer}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+input[type=range]{width:100%;accent-color:var(--ink);height:40px;margin:0}
+input[type=checkbox],input[type=radio]{width:24px;height:24px;accent-color:var(--ink);margin:0}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px}
+#prog{height:10px;background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden;margin:8px 0}
+#bar{height:100%;width:0;background:var(--ink)}
+#msg{min-height:1.5em;color:var(--ok)}
+#log{font:13px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;max-height:200px;overflow:auto;color:var(--dim);margin:8px 0}
+#frames{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.fr{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px;font-size:13px;color:var(--dim)}
+.fr.ref{border-color:var(--ok)}
+.fr canvas{width:100%;display:block;border-radius:8px;background:#050000}
+.fr .nm{color:var(--ink);overflow-wrap:anywhere;margin-top:4px}
+.fr .bad{color:var(--bad)}
+.fr .ctl{display:flex;justify-content:space-between;gap:6px;margin-top:4px}
+.fr .ctl label{display:flex;gap:6px;align-items:center;min-height:36px}
+#out{position:relative;background:#050000;border:1px solid var(--line);border-radius:12px;overflow:hidden;min-height:120px;display:grid;place-items:center}
+#out canvas{width:100%;height:auto;display:block}
+#out.red canvas,#saved.red{filter:sepia(1) saturate(5) hue-rotate(-45deg) brightness(.75)}
+#empty{color:var(--faint);padding:30px;text-align:center}
+.sl{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.sl b{font-weight:500;font-size:14px;color:var(--dim)}
+.sl .v{float:right;color:var(--ok);font-size:14px}
+#saved{max-width:100%;border:1px solid var(--line);border-radius:10px;display:none;margin-top:8px}
+.note{font-size:14px}
+.small{font-size:13px}
+details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:10px 0}
+summary{cursor:pointer;color:var(--ink);min-height:32px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Night sky stacker</h1>
+<p>Pick a run of photos of the same patch of sky. The page finds the stars, lines the photos up on them, and averages them into one picture with less noise and fainter stars.</p>
+
+<h2>1. Photos and settings</h2>
+<div class="row">
+  <label class="pick">Choose photos<input id="files" type="file" accept="image/*" multiple></label>
+  <span id="count" class="note">No photos yet</span>
+</div>
+<div class="grid">
+  <label class="f"><span>Working size</span>
+    <select id="size">
+      <option value="1">Full size (uses the most memory)</option>
+      <option value="2" selected>Half size (recommended on iPhone)</option>
+      <option value="4">Quarter size (fastest)</option>
+    </select></label>
+  <label class="f"><span>Stacking method</span>
+    <select id="mode">
+      <option value="mean">Average (no trail removal)</option>
+      <option value="minmax" selected>Drop brightest and darkest (3 to 9 photos)</option>
+      <option value="sigma">Sigma clipping (10 or more photos)</option>
+    </select></label>
+  <label class="f"><span>Line photos up on</span>
+    <select id="align">
+      <option value="stars" selected>Stars (sky sharp, ground may blur)</option>
+      <option value="none">Nothing (ground sharp, stars may streak)</option>
+    </select></label>
+  <label class="f"><span>Star finding: <b id="kv">5</b> × noise</span>
+    <input id="k" type="range" min="3" max="12" step="0.5" value="5"></label>
+  <label class="f" id="kapbox"><span>Sigma clip strength: <b id="kapv">2.5</b></span>
+    <input id="kap" type="range" min="1.5" max="4" step="0.1" value="2.5"></label>
+</div>
+<p class="note" id="mem"></p>
+
+<div class="row">
+  <button id="go" class="main" disabled>Line up and stack</button>
+  <label class="chk"><input id="trim" type="checkbox" checked> Trim uneven edges</label>
+</div>
+<div id="prog"><div id="bar"></div></div>
+<div id="msg" role="status" aria-live="polite"></div>
+
+<h2>2. Frames</h2>
+<p class="note">Red circles mark the stars found. The outlined frame is the reference the others line up to. Untick a frame to leave it out, then stack again.</p>
+<div id="frames"></div>
+
+<h2>3. Result</h2>
+<div id="out"><div id="empty">Your stacked picture shows here.</div></div>
+<div class="grid">
+  <div class="sl"><b>Black point</b><span class="v" id="bv">0</span><input id="black" type="range" min="0" max="200" step="0.5" value="0"></div>
+  <div class="sl"><b>Brightness</b><span class="v" id="mv">0</span><input id="mid" type="range" min="-48" max="48" step="1" value="0"></div>
+  <div class="sl"><b>White point</b><span class="v" id="wv">255</span><input id="white" type="range" min="30" max="255" step="0.5" value="255"></div>
+  <div class="sl"><b>Colour</b><span class="v" id="sv">100%</span><input id="sat" type="range" min="0" max="250" step="5" value="100"></div>
+</div>
+<div class="row">
+  <button id="auto">Auto stretch</button>
+  <button id="reset">Reset</button>
+  <label class="chk"><input id="neutral" type="checkbox"> Neutral grey sky</label>
+  <label class="chk"><input id="redview" type="checkbox"> Red view</label>
+</div>
+<div class="row">
+  <select id="fmt" style="width:auto"><option value="image/jpeg">JPEG</option><option value="image/png">PNG</option></select>
+  <button id="save" class="main" disabled>Save picture</button>
+  <button id="share2" hidden>Share file</button>
+</div>
+<p class="note" id="savemsg"></p>
+<img id="saved" alt="Stacked picture to press and hold">
+
+<h2>How to shoot for it</h2>
+<ul>
+  <li>Put the phone on a tripod and use the iPhone's own Night mode. A timer or the volume button on wired earbuds keeps it still.</li>
+  <li>Take 5 to 30 photos in a row without moving the phone. More photos means less grain.</li>
+  <li>Stars drift across the sky, so the page lines up on them. Trees and buildings stay put, so they blur a little in a long run. Choose "Nothing" if the ground matters more.</li>
+  <li>A plane or satellite in one photo is removed by the two rejection methods. Average keeps it.</li>
+</ul>
+
+<details>
+<summary>How it works, and its limits</summary>
+<h3>Finding stars</h3>
+<p>Each photo is turned to greyscale and lightly smoothed. The sky glow is measured in 64-pixel tiles (median), and the noise is measured with the median absolute deviation. A star is a local peak above the sky by the chosen number of noise units. Single hot pixels are skipped because their neighbours stay dark, and long thin shapes such as plane trails are skipped because stars are round. The centre of each star is its brightness-weighted centroid, and the 80 brightest are kept.</p>
+<h3>Lining up</h3>
+<p>This follows the triangle method used by astroalign (Beroiz, Cabral and Sanchez), which builds on Groth (1986). For each of the 40 brightest stars, the page makes triangles with its four nearest neighbours and describes each triangle by two ratios of its side lengths, which do not change when the picture shifts or turns. Triangles with matching ratios (within 0.1) propose a shift and turn. Each proposal is scored by how many stars land within 2.5 pixels of a reference star, and the best one is refined by least squares over all matched stars, using Umeyama's closed-form fit. Scale is allowed but must stay within 5% of 1.</p>
+<h3>Stacking</h3>
+<ul>
+<li><b>Average:</b> the mean of every photo that covers a pixel.</li>
+<li><b>Drop brightest and darkest:</b> for each pixel, the highest and lowest value are thrown out and the rest averaged. This is IRAF imcombine's minmax rejection with one high and one low. It works with as few as 3 photos.</li>
+<li><b>Sigma clipping:</b> a first pass finds each pixel's mean and spread, a second pass averages only the values within the chosen number of spreads. With few photos one bright value cannot stand out enough: in a set of n values, none can sit more than √(n−1) standard deviations from the mean, using the standard deviation that divides by n as this page does (Samuelson's inequality). At 5 photos that limit is 2.0, so a 2.5 setting rejects nothing; at 10 photos it is 3.0. That is why this method is suggested for 10 or more.</li>
+</ul>
+<h3>Auto stretch</h3>
+<p>Brightness uses the midtones transfer function described in the Siril docs. Auto stretch puts the black point 2.8 noise units below the sky median and sets the sky to 0.25 of full brightness, which are Siril's autostretch defaults. Noise here is 1.4826 × the median absolute deviation, which is my choice; Siril's page does not say how it measures it.</p>
+<h3>Limits</h3>
+<ul>
+<li>iPhone photos arrive as finished 8-bit pictures with Apple's noise reduction and tone curve already applied, not raw sensor data. Stacking still cuts noise, but less than it would with raw frames, and the result is 8-bit.</li>
+<li>Memory is the main limit on an iPhone. Full size keeps several 12-megapixel buffers at once. If the page reloads or stops partway, choose half or quarter size. The memory line above is an estimate, and I could not test it on a phone.</li>
+<li>The line-up uses shift, turn and scale only. Lens distortion at the corners of a wide shot is not corrected, so corner stars may soften in a long run.</li>
+<li>Saving opens the share sheet where Safari allows it. If not, the picture appears below the Save button; press and hold it to save it to Photos.</li>
+</ul>
+<h3>Sources</h3>
+<ul class="small">
+<li>Beroiz, Cabral, Sanchez. Astroalign: a Python module for astronomical image registration. Astronomy and Computing 32, 100384 (2020). <a href="https://arxiv.org/abs/1909.02946">arXiv:1909.02946</a></li>
+<li>Groth, E. J. A pattern-matching algorithm for two-dimensional coordinate lists. Astronomical Journal 91, 1244 (1986). Cited from the astroalign paper.</li>
+<li>Umeyama, S. Least-squares estimation of transformation parameters between two point patterns. IEEE TPAMI 13(4), 376–380 (1991). <a href="https://doi.org/10.1109/34.88573">doi:10.1109/34.88573</a></li>
+<li>IRAF imcombine, reject = minmax and sigclip. <a href="https://iraf.readthedocs.io/en/latest/tasks/images/immatch/imcombine.html">iraf.readthedocs.io</a></li>
+<li>Siril stacking and rejection methods. <a href="https://siril.readthedocs.io/en/stable/preprocessing/stacking.html">siril.readthedocs.io</a></li>
+<li>Siril image stretching (midtones transfer function, autostretch defaults). <a href="https://siril.readthedocs.io/en/stable/processing/stretching.html">siril.readthedocs.io</a></li>
+<li>Samuelson, P. A. How deviant can you be? Journal of the American Statistical Association 63(324), 1522–1525 (1968). <a href="https://doi.org/10.2307/2285901">doi:10.2307/2285901</a></li>
+</ul>
+</details>
+<p class="small" id="log" aria-label="Log"></p>
+</main>
+
+<script>
+/* ===== CORE (no page code; tested on its own) ===== */
+const Core = (() => {
+'use strict';
+const HS = 4, HB = 256 * HS + 1;
+
+function luminance(px, n) {
+  const L = new Float32Array(n);
+  for (let i = 0, j = 0; i < n; i++, j += 4) L[i] = 0.299 * px[j] + 0.587 * px[j + 1] + 0.114 * px[j + 2];
+  return L;
+}
+
+function blur3(src, w, h) {
+  const t = new Float32Array(w * h), o = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const r = y * w;
+    for (let x = 0; x < w; x++) {
+      const l = x > 0 ? x - 1 : 0, rr = x < w - 1 ? x + 1 : w - 1;
+      t[r + x] = (src[r + l] + src[r + x] + src[r + rr]) / 3;
+    }
+  }
+  for (let y = 0; y < h; y++) {
+    const u = (y > 0 ? y - 1 : 0) * w, d = (y < h - 1 ? y + 1 : h - 1) * w, r = y * w;
+    for (let x = 0; x < w; x++) o[r + x] = (t[u + x] + t[r + x] + t[d + x]) / 3;
+  }
+  return o;
+}
+
+function histMedian(hist, total) {
+  const half = total / 2;
+  let c = 0;
+  for (let b = 0; b < hist.length; b++) { c += hist[b]; if (c >= half) return (b + 0.5) / HS; }
+  return (hist.length - 0.5) / HS;
+}
+
+function background(S, w, h, tile) {
+  const tw = Math.ceil(w / tile), th = Math.ceil(h / tile);
+  const med = new Float32Array(tw * th), sig = new Float32Array(tw * th), hist = new Uint32Array(HB);
+  for (let ty = 0; ty < th; ty++) for (let tx = 0; tx < tw; tx++) {
+    const x0 = tx * tile, x1 = Math.min(w, x0 + tile), y0 = ty * tile, y1 = Math.min(h, y0 + tile);
+    let n = 0;
+    hist.fill(0);
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      let b = (S[y * w + x] * HS) | 0; if (b < 0) b = 0; else if (b >= HB) b = HB - 1;
+      hist[b]++; n++;
+    }
+    const m = histMedian(hist, n);
+    hist.fill(0);
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      let b = (Math.abs(S[y * w + x] - m) * HS) | 0; if (b >= HB) b = HB - 1;
+      hist[b]++;
+    }
+    med[ty * tw + tx] = m;
+    sig[ty * tw + tx] = 1.4826 * histMedian(hist, n);
+  }
+  const ss = Array.from(sig).sort((a, b) => a - b);
+  const sigma = ss[ss.length >> 1];
+  // 3x3 median over tiles, so a tile filled by a bright object borrows its neighbours' sky level
+  const m2 = new Float32Array(tw * th);
+  for (let ty = 0; ty < th; ty++) for (let tx = 0; tx < tw; tx++) {
+    const a = [];
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const yy = ty + dy, xx = tx + dx;
+      if (yy >= 0 && yy < th && xx >= 0 && xx < tw) a.push(med[yy * tw + xx]);
+    }
+    a.sort((p, q) => p - q);
+    m2[ty * tw + tx] = a[a.length >> 1];
+  }
+  const all = Array.from(m2).sort((a, b) => a - b);
+  return { tw, th, tile, med: m2, sigma, level: all[all.length >> 1] };
+}
+
+function bgMap(bg, w, h) {
+  const { tw, th, tile, med } = bg, B = new Float32Array(w * h);
+  const xs0 = new Int32Array(w), xs1 = new Int32Array(w), xw = new Float32Array(w);
+  for (let x = 0; x < w; x++) {
+    const fx = (x + 0.5) / tile - 0.5;
+    const x0 = Math.max(0, Math.min(tw - 1, Math.floor(fx)));
+    xs0[x] = x0; xs1[x] = Math.min(tw - 1, x0 + 1); xw[x] = Math.max(0, Math.min(1, fx - x0));
+  }
+  for (let y = 0; y < h; y++) {
+    const fy = (y + 0.5) / tile - 0.5;
+    const y0 = Math.max(0, Math.min(th - 1, Math.floor(fy))), y1 = Math.min(th - 1, y0 + 1);
+    const wy = Math.max(0, Math.min(1, fy - y0)), r0 = y0 * tw, r1 = y1 * tw, r = y * w;
+    for (let x = 0; x < w; x++) {
+      const a = med[r0 + xs0[x]] * (1 - xw[x]) + med[r0 + xs1[x]] * xw[x];
+      const b = med[r1 + xs0[x]] * (1 - xw[x]) + med[r1 + xs1[x]] * xw[x];
+      B[r + x] = a * (1 - wy) + b * wy;
+    }
+  }
+  return B;
+}
+
+// L: greyscale Float32 (0..255). Returns stars sorted brightest first.
+function detectStars(L, w, h, opt = {}) {
+  const k = opt.k ?? 5, maxN = opt.max ?? 80, tile = opt.tile ?? 64, E = 8;
+  const S = blur3(L, w, h), bg = background(S, w, h, tile), B = bgMap(bg, w, h);
+  const sig = Math.max(bg.sigma, 0.4), thr = k * sig, rawSig = 3 * sig;
+  const out = [];
+  for (let y = E; y < h - E; y++) {
+    for (let x = E; x < w - E; x++) {
+      const i = y * w + x, v = S[i];
+      if (v - B[i] < thr) continue;
+      let peak = true;
+      for (let dy = -2; dy <= 2 && peak; dy++) for (let dx = -2; dx <= 2; dx++) {
+        if (!dy && !dx) continue;
+        const u = S[i + dy * w + dx];
+        if (u > v || (u === v && (dy < 0 || (dy === 0 && dx < 0)))) { peak = false; break; }
+      }
+      if (!peak) continue;
+      const b = B[i];
+      // hot pixel test: brightest raw pixel near the peak must have lit neighbours
+      let mi = i, mv = -1e9;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const q = L[i + dy * w + dx]; if (q > mv) { mv = q; mi = i + dy * w + dx; }
+      }
+      let ns = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dy || dx) ns += L[mi + dy * w + dx] - b;
+      if (ns / 8 < 0.1 * (mv - b)) continue;
+      let sw = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+      for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+        const q = L[i + dy * w + dx] - b - rawSig;
+        if (q > 0) { sw += q; sx += q * dx; sy += q * dy; sxx += q * dx * dx; syy += q * dy * dy; sxy += q * dx * dy; }
+      }
+      if (sw <= 0) continue;
+      // shape test: plane and satellite trails are long and thin, stars are round
+      const cx = sx / sw, cy = sy / sw, vxx = sxx / sw - cx * cx, vyy = syy / sw - cy * cy, vxy = sxy / sw - cx * cy;
+      const tr = vxx + vyy, dd = Math.sqrt(Math.max(0, (vxx - vyy) * (vxx - vyy) / 4 + vxy * vxy));
+      const l1 = tr / 2 + dd, l2 = tr / 2 - dd;
+      if (l1 > 0.5 && l1 > 4 * Math.max(l2, 0.05)) continue;
+      out.push({ x: x + cx, y: y + cy, f: sw });
+    }
+  }
+  out.sort((a, b) => b.f - a.f);
+  return { stars: out.slice(0, maxN), found: out.length, sigma: sig, level: bg.level };
+}
+
+function d2(a, b) { const dx = a.x - b.x, dy = a.y - b.y; return dx * dx + dy * dy; }
+
+function triangles(stars, nUse = 40, nn = 4) {
+  const P = stars.slice(0, nUse), n = P.length, out = [], seen = new Set();
+  if (n < 3) return out;
+  const k = Math.min(nn, n - 1);
+  for (let i = 0; i < n; i++) {
+    const d = [];
+    for (let j = 0; j < n; j++) if (j !== i) d.push([d2(P[i], P[j]), j]);
+    d.sort((a, b) => a[0] - b[0]);
+    const g = [i].concat(d.slice(0, k).map(e => e[1]));
+    for (let a = 0; a < g.length; a++) for (let b = a + 1; b < g.length; b++) for (let c = b + 1; c < g.length; c++) {
+      const ids = [g[a], g[b], g[c]].sort((p, q) => p - q), key = ids[0] * 1e6 + ids[1] * 1e3 + ids[2];
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const [p, q, r] = ids, A = P[p], Bq = P[q], C = P[r];
+      const s = [[Math.sqrt(d2(Bq, C)), p], [Math.sqrt(d2(A, C)), q], [Math.sqrt(d2(A, Bq)), r]].sort((u, v) => u[0] - v[0]);
+      if (s[0][0] < 3) continue;
+      out.push({ r0: s[2][0] / s[1][0], r1: s[1][0] / s[0][0], v: [s[0][1], s[1][1], s[2][1]] });
+    }
+  }
+  return out;
+}
+
+// Least-squares similarity (rotation, uniform scale, shift) mapping src -> dst (Umeyama 1991, 2D form)
+function fitSim(src, dst) {
+  const n = src.length;
+  if (n < 2) return null;
+  let mx = 0, my = 0, nx = 0, ny = 0;
+  for (let i = 0; i < n; i++) { mx += src[i].x; my += src[i].y; nx += dst[i].x; ny += dst[i].y; }
+  mx /= n; my /= n; nx /= n; ny /= n;
+  let sxx = 0, sxy = 0, saa = 0;
+  for (let i = 0; i < n; i++) {
+    const ax = src[i].x - mx, ay = src[i].y - my, bx = dst[i].x - nx, by = dst[i].y - ny;
+    sxx += ax * bx + ay * by; sxy += ax * by - ay * bx; saa += ax * ax + ay * ay;
+  }
+  if (saa <= 0) return null;
+  const a = sxx / saa, b = sxy / saa;
+  return { a, b, tx: nx - (a * mx - b * my), ty: ny - (b * mx + a * my), s: Math.hypot(a, b), rot: Math.atan2(b, a) };
+}
+
+function apply(T, p) { return { x: T.a * p.x - T.b * p.y + T.tx, y: T.b * p.x + T.a * p.y + T.ty }; }
+
+function pairsFor(T, tgt, ref, tol2) {
+  const src = [], dst = [];
+  let err = 0;
+  for (const p of tgt) {
+    const q = apply(T, p);
+    let best = tol2, bi = -1;
+    for (let j = 0; j < ref.length; j++) { const e = d2(q, ref[j]); if (e < best) { best = e; bi = j; } }
+    if (bi >= 0) { src.push(p); dst.push(ref[bi]); err += best; }
+  }
+  return { src, dst, rms: src.length ? Math.sqrt(err / src.length) : 0 };
+}
+
+// Finds T mapping the target frame's stars onto the reference frame's stars.
+function align(refStars, tgtStars, opt = {}) {
+  const tol = opt.tol ?? 2.5, tol2 = tol * tol, nUse = opt.nUse ?? 40, scaleTol = opt.scaleTol ?? 0.05;
+  const R = refStars.slice(0, opt.nCheck ?? 80), G = tgtStars.slice(0, opt.nCheck ?? 80);
+  const RT = triangles(R, nUse), GT = triangles(G, nUse);
+  if (RT.length < 1 || GT.length < 1) return { ok: false, why: 'too few stars' };
+  const M = [];
+  for (const t of GT) {
+    let best = 0.01, bi = -1;
+    for (let j = 0; j < RT.length; j++) {
+      const dr = t.r0 - RT[j].r0, ds = t.r1 - RT[j].r1, e = dr * dr + ds * ds;
+      if (e < best) { best = e; bi = j; }
+    }
+    if (bi >= 0) M.push([t, RT[bi], best]);
+  }
+  if (!M.length) return { ok: false, why: 'no matching star patterns' };
+  M.sort((a, b) => a[2] - b[2]);
+  const want = Math.max(6, Math.ceil(0.8 * Math.min(R.length, G.length)));
+  let best = null, tried = 0;
+  for (const [t, r] of M.slice(0, 800)) {
+    const T = fitSim(t.v.map(i => G[i]), r.v.map(i => R[i]));
+    if (!T || Math.abs(T.s - 1) > scaleTol) continue;
+    tried++;
+    let n = 0;
+    for (const p of G) {
+      const q = apply(T, p);
+      for (let j = 0; j < R.length; j++) if (d2(q, R[j]) < tol2) { n++; break; }
+    }
+    if (!best || n > best.n) best = { T, n };
+    if (best.n >= want) break;
+  }
+  if (!best || best.n < 6) return { ok: false, why: 'stars did not line up', n: best ? best.n : 0 };
+  let T = best.T, P = pairsFor(T, G, R, tol2);
+  for (let it = 0; it < 3 && P.src.length >= 3; it++) {
+    const T2 = fitSim(P.src, P.dst);
+    if (!T2) break;
+    T = T2; P = pairsFor(T, G, R, tol2);
+  }
+  if (P.src.length < 6 || Math.abs(T.s - 1) > scaleTol) return { ok: false, why: 'stars did not line up', n: P.src.length };
+  return { ok: true, T, n: P.src.length, rms: P.rms, tried, matches: M.length };
+}
+
+const MODES = { mean: 1, minmax: 1, sigma: 1 };
+
+function makeStack(w, h, mode) {
+  if (!MODES[mode]) throw new Error('unknown mode');
+  const n = w * h, st = { w, h, n, mode, frames: 0, cnt: new Uint16Array(n), sum: new Float32Array(n * 3) };
+  if (mode === 'minmax') { st.hi = new Uint8Array(n * 3); st.lo = new Uint8Array(n * 3).fill(255); }
+  if (mode === 'sigma') st.sq = new Float32Array(n * 3);
+  return st;
+}
+
+// px: RGBA of a frame (sw x sh). T maps frame -> reference (null = same place). pass 2 = sigma clipping pass.
+function addFrame(st, px, sw, sh, T, pass = 1) {
+  const { w, h, cnt } = st, sum = st.sum, hi = st.hi, lo = st.lo, sq = st.sq;
+  const mean = st.mean, sd = st.sd, s2 = st.s2, c2 = st.c2, kap = st.kappa;
+  let ia = 1, ib = 0, tx = 0, ty = 0;
+  if (T) { const det = T.a * T.a + T.b * T.b; ia = T.a / det; ib = -T.b / det; tx = T.tx; ty = T.ty; }
+  const xm = sw - 1, ym = sh - 1, rs = sw * 4, p2 = pass === 2;
+  for (let Y = 0; Y < h; Y++) {
+    const dy = Y - ty;
+    let x = -ia * tx - ib * dy, y = -ib * tx + ia * dy;
+    for (let X = 0; X < w; X++, x += ia, y += ib) {
+      if (x < 0 || y < 0 || x > xm || y > ym) continue;
+      let x0 = x | 0, y0 = y | 0;
+      if (x0 >= xm) x0 = xm - 1;
+      if (y0 >= ym) y0 = ym - 1;
+      const fx = x - x0, fy = y - y0;
+      const w00 = (1 - fx) * (1 - fy), w10 = fx * (1 - fy), w01 = (1 - fx) * fy, w11 = fx * fy;
+      const i0 = (y0 * sw + x0) * 4, i1 = i0 + rs, o = Y * w + X, o3 = o * 3;
+      if (!p2) cnt[o]++;
+      for (let c = 0; c < 3; c++) {
+        const v = px[i0 + c] * w00 + px[i0 + 4 + c] * w10 + px[i1 + c] * w01 + px[i1 + 4 + c] * w11, k = o3 + c;
+        if (p2) {
+          if (Math.abs(v - mean[k]) <= kap * sd[k]) { s2[k] += v; c2[k]++; }
+        } else {
+          sum[k] += v;
+          if (hi) { const q = (v + 0.5) | 0; if (q > hi[k]) hi[k] = q; if (q < lo[k]) lo[k] = q; }
+          if (sq) sq[k] += v * v;
+        }
+      }
+    }
+  }
+  if (!p2) st.frames++;
+}
+
+// After pass 1 of sigma clipping: turn sums into mean and spread, set up pass 2.
+function beginClip(st, kappa) {
+  const { n, cnt, sum, sq } = st;
+  for (let o = 0; o < n; o++) {
+    const c = cnt[o];
+    for (let ch = 0; ch < 3; ch++) {
+      const k = o * 3 + ch;
+      if (!c) { sum[k] = 0; sq[k] = 1; continue; }
+      const m = sum[k] / c, v = sq[k] / c - m * m;
+      sum[k] = m; sq[k] = Math.max(1, Math.sqrt(Math.max(0, v)));
+    }
+  }
+  st.mean = sum; st.sd = sq; st.sum = null; st.sq = null; st.kappa = kappa;
+  st.s2 = new Float32Array(n * 3); st.c2 = new Uint8Array(n * 3);
+}
+
+function finalize(st) {
+  const { n, cnt, mode } = st, out = new Float32Array(n * 3);
+  for (let o = 0; o < n; o++) {
+    const c = cnt[o];
+    if (!c) continue;
+    for (let ch = 0; ch < 3; ch++) {
+      const k = o * 3 + ch;
+      if (mode === 'mean') out[k] = st.sum[k] / c;
+      else if (mode === 'minmax') out[k] = c >= 3 ? (st.sum[k] - st.hi[k] - st.lo[k]) / (c - 2) : st.sum[k] / c;
+      else out[k] = st.c2[k] ? st.s2[k] / st.c2[k] : st.mean[k];
+    }
+  }
+  return { data: out, cnt, w: st.w, h: st.h, frames: st.frames };
+}
+
+// Largest axis-aligned box covered by every frame (exact for small turns).
+function innerBox(Ts, w, h) {
+  let L = 0, R = w - 1, Tp = 0, Bt = h - 1;
+  for (const T of Ts) {
+    if (!T) continue;
+    const tl = apply(T, { x: 0, y: 0 }), tr = apply(T, { x: w - 1, y: 0 }), bl = apply(T, { x: 0, y: h - 1 }), br = apply(T, { x: w - 1, y: h - 1 });
+    L = Math.max(L, tl.x, bl.x); R = Math.min(R, tr.x, br.x); Tp = Math.max(Tp, tl.y, tr.y); Bt = Math.min(Bt, bl.y, br.y);
+  }
+  const x = Math.ceil(L), y = Math.ceil(Tp), x2 = Math.floor(R), y2 = Math.floor(Bt);
+  // if the shared area is under 40% of the frame, keep the whole frame instead
+  if (x2 - x < 16 || y2 - y < 16 || (x2 - x + 1) * (y2 - y + 1) < 0.4 * w * h) return { x: 0, y: 0, w, h };
+  return { x, y, w: x2 - x + 1, h: y2 - y + 1 };
+}
+
+function median(arr) { const a = Float32Array.from(arr).sort(); return a.length ? a[a.length >> 1] : 0; }
+
+function stats(res, box) {
+  const { data, cnt, w } = res, step = Math.max(1, Math.round(Math.sqrt(box.w * box.h / 200000)));
+  const r = [], g = [], b = [], l = [];
+  for (let y = box.y; y < box.y + box.h; y += step) for (let x = box.x; x < box.x + box.w; x += step) {
+    const o = y * w + x;
+    if (!cnt[o]) continue;
+    const k = o * 3;
+    r.push(data[k]); g.push(data[k + 1]); b.push(data[k + 2]);
+    l.push(0.299 * data[k] + 0.587 * data[k + 1] + 0.114 * data[k + 2]);
+  }
+  const lm = median(l);
+  return { med: [median(r), median(g), median(b)], lumMed: lm, lumMad: median(l.map(v => Math.abs(v - lm))) };
+}
+
+function mtf(m, x) {
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  if (m === 0.5) return x;
+  return ((m - 1) * x) / ((2 * m - 1) * x - m);
+}
+
+// Siril autostretch defaults: shadows -2.8 noise units, target background 0.25
+function autoParams(s, B = 0.25, C = -2.8) {
+  const med = s.lumMed / 255, sg = 1.4826 * s.lumMad / 255;
+  const c0 = Math.max(0, Math.min(med - 1e-3, med + C * sg));
+  const x0 = (med - c0) / (1 - c0);
+  const m = x0 > 0 && x0 < 1 ? mtf(B, x0) : 0.5;
+  return { black: c0 * 255, white: 255, m };
+}
+
+// p: {black, white, m, sat, off:[r,g,b]}; writes RGBA for the box into out
+function render(res, box, out, p) {
+  const { data, cnt, w } = res, N = 4096, luts = [];
+  const span = Math.max(1, p.white - p.black);
+  for (let c = 0; c < 3; c++) {
+    const t = new Float32Array(N + 1), off = p.off ? p.off[c] : 0;
+    for (let i = 0; i <= N; i++) t[i] = mtf(p.m, (i / 16 - off - p.black) / span);
+    luts.push(t);
+  }
+  const [lr, lg, lb] = luts, sat = p.sat;
+  let j = 0;
+  for (let y = box.y; y < box.y + box.h; y++) for (let x = box.x; x < box.x + box.w; x++, j += 4) {
+    const o = y * w + x;
+    if (!cnt[o]) { out[j] = out[j + 1] = out[j + 2] = 0; out[j + 3] = 255; continue; }
+    const k = o * 3;
+    let r = lr[Math.min(N, (data[k] * 16) | 0)], g = lg[Math.min(N, (data[k + 1] * 16) | 0)], b = lb[Math.min(N, (data[k + 2] * 16) | 0)];
+    if (sat !== 1) { const l = 0.299 * r + 0.587 * g + 0.114 * b; r = l + (r - l) * sat; g = l + (g - l) * sat; b = l + (b - l) * sat; }
+    out[j] = r * 255; out[j + 1] = g * 255; out[j + 2] = b * 255; out[j + 3] = 255;
+  }
+}
+
+function memMB(w, h, mode) {
+  const n = w * h;
+  const stack = mode === 'sigma' ? 41 * n : mode === 'minmax' ? 20 * n : 14 * n;
+  return Math.round((stack + 12 * n) / 1048576);
+}
+
+return { luminance, blur3, background, detectStars, triangles, fitSim, apply, align, makeStack, addFrame, beginClip, finalize, innerBox, stats, mtf, autoParams, render, memMB };
+})();
+/* ===== END CORE ===== */
+</script>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const S = { frames: [], w: 0, h: 0, nw: 0, nh: 0, scale: 2, ref: -1, res: null, box: null, stats: null, busy: false, blob: null, gen: 0 };
+const P = { black: 0, white: 255, m: 0.5, sat: 1, off: [0, 0, 0] };
+const wc = document.createElement('canvas');
+const wctx = wc.getContext('2d', { willReadFrequently: true });
+let outCanvas = null, outCtx = null, outImg = null, raf = 0, lock = null;
+
+const tick = () => new Promise(r => setTimeout(r, 0));
+function log(t) { const l = $('log'); l.textContent += t + '\n'; l.scrollTop = l.scrollHeight; }
+function msg(t) { $('msg').textContent = t; }
+function prog(f) { $('bar').style.width = Math.round(f * 100) + '%'; }
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+async function wake(on) {
+  try {
+    if (on && navigator.wakeLock && !lock) lock = await navigator.wakeLock.request('screen');
+    if (!on && lock) { await lock.release(); lock = null; }
+  } catch (e) { lock = null; }
+}
+
+async function openImage(file) {
+  try {
+    const b = await createImageBitmap(file);
+    return { src: b, w: b.width, h: b.height, done: () => b.close && b.close() };
+  } catch (e) {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.src = url;
+    await img.decode();
+    return { src: img, w: img.naturalWidth, h: img.naturalHeight, done: () => URL.revokeObjectURL(url) };
+  }
+}
+
+// Draws a photo at working size; returns RGBA pixels or null if its shape differs from the first photo
+async function load(f) {
+  const im = await openImage(f.file);
+  try {
+    if (!S.nw) { S.nw = im.w; S.nh = im.h; S.w = Math.max(16, Math.round(im.w / S.scale)); S.h = Math.max(16, Math.round(im.h / S.scale)); }
+    if (Math.abs(im.w / im.h - S.nw / S.nh) > 0.01) return null;
+    if (wc.width !== S.w || wc.height !== S.h) { wc.width = S.w; wc.height = S.h; }
+    wctx.imageSmoothingEnabled = true; wctx.imageSmoothingQuality = 'high';
+    wctx.drawImage(im.src, 0, 0, S.w, S.h);
+    return wctx.getImageData(0, 0, S.w, S.h).data;
+  } finally { im.done(); }
+}
+
+function thumb(stars) {
+  const c = document.createElement('canvas'), tw = 200, th = Math.round(200 * S.h / S.w), sc = tw / S.w;
+  c.width = tw; c.height = th;
+  const x = c.getContext('2d');
+  x.drawImage(wc, 0, 0, tw, th);
+  x.strokeStyle = '#ff2a1a'; x.lineWidth = 1;
+  for (const s of stars) { x.beginPath(); x.arc(s.x * sc, s.y * sc, 3, 0, 7); x.stroke(); }
+  return c;
+}
+
+function natural(a, b) { return a.file.name.localeCompare(b.file.name, undefined, { numeric: true }); }
+
+function updateMem() {
+  const n = S.frames.length, mode = $('mode').value;
+  $('kapbox').style.display = mode === 'sigma' ? '' : 'none';
+  if (!n || !S.w) { $('mem').textContent = ''; return; }
+  let t = `Working size ${S.w} × ${S.h}. Stacking will hold about ${Core.memMB(S.w, S.h, mode)} MB, plus about ${Math.round(S.nw * S.nh * 8 / 1048576)} MB while each photo opens.`;
+  if (mode === 'sigma') {
+    const kap = +$('kap').value, lim = Math.sqrt(Math.max(0, n - 1));
+    if (lim <= kap) t += ` With ${n} photos, sigma clipping at ${kap} cannot reject anything (no value can sit more than ${lim.toFixed(1)} standard deviations from the mean). "Drop brightest and darkest" will do better.`;
+    else if (n < 10) t += ' Sigma clipping works best with 10 or more photos.';
+  }
+  if (mode === 'minmax' && n < 3) t += ' This method needs at least 3 photos; with fewer it is a plain average.';
+  $('mem').textContent = t;
+}
+
+async function analyze() {
+  const gen = ++S.gen;
+  const files = [...$('files').files];
+  S.frames = files.map(file => ({ file, use: true })).sort(natural);
+  S.nw = S.nh = S.w = S.h = 0; S.scale = +$('size').value; S.ref = -1; S.res = null;
+  $('count').textContent = files.length ? `${files.length} photo${files.length > 1 ? 's' : ''}` : 'No photos yet';
+  $('go').disabled = true; $('save').disabled = true; $('frames').innerHTML = '';
+  if (!files.length) return;
+  S.busy = true; await wake(true);
+  const k = +$('k').value;
+  try {
+    for (let i = 0; i < S.frames.length; i++) {
+      if (gen !== S.gen) return;
+      const f = S.frames[i];
+      msg(`Finding stars in photo ${i + 1} of ${S.frames.length}`); prog(i / S.frames.length);
+      await tick();
+      try {
+        const px = await load(f);
+        if (!px) { f.use = false; f.err = 'different size or orientation'; continue; }
+        const det = Core.detectStars(Core.luminance(px, S.w * S.h), S.w, S.h, { k });
+        f.stars = det.stars; f.found = det.found; f.thumb = thumb(det.stars);
+        if (det.stars.length < 6) f.err = 'too few stars found';
+      } catch (e) {
+        f.use = false; f.err = 'could not open this photo'; log(`${f.file.name}: ${e && e.message || e}`);
+      }
+      if (i === 0) updateMem();
+    }
+    prog(1);
+    pickRef();
+    drawFrames();
+    updateMem();
+    const ok = S.frames.filter(f => f.stars).length;
+    msg(ok ? `Found stars in ${ok} photo${ok > 1 ? 's' : ''}. Tap "Line up and stack".` : 'None of these photos could be opened.');
+    $('go').disabled = ok < 2;
+    if (ok === 1) msg('Pick at least two photos to stack.');
+  } finally { if (gen === S.gen) { S.busy = false; wake(false); } }
+}
+
+function pickRef() {
+  const ok = S.frames.map((f, i) => [f, i]).filter(([f]) => f.stars && f.use);
+  if (!ok.length) { S.ref = -1; return; }
+  const mx = Math.max(...ok.map(([f]) => f.stars.length)), mid = (S.frames.length - 1) / 2;
+  const c = ok.filter(([f]) => f.stars.length >= 0.6 * mx).sort((a, b) => Math.abs(a[1] - mid) - Math.abs(b[1] - mid));
+  S.ref = c[0][1];
+}
+
+function drawFrames() {
+  const box = $('frames');
+  box.innerHTML = '';
+  S.frames.forEach((f, i) => {
+    const d = document.createElement('div');
+    d.className = 'fr' + (i === S.ref ? ' ref' : '');
+    let info = f.err ? `<span class="bad">${esc(f.err)}</span>` : `${f.found} stars`;
+    if (f.al && i !== S.ref && f.use) {
+      info += f.al.ok
+        ? `<br>matched ${f.al.n}, moved ${Math.hypot(f.al.T.tx, f.al.T.ty).toFixed(1)} px, turned ${(f.al.T.rot * 180 / Math.PI).toFixed(2)}°`
+        : `<br><span class="bad">not lined up: ${esc(f.al.why)}</span>`;
+    }
+    d.innerHTML = `<div class="nm">${esc(f.file.name)}</div><div>${info}</div>
+      <div class="ctl"><label><input type="checkbox" ${f.use ? 'checked' : ''} ${f.stars ? '' : 'disabled'}> Use</label>
+      <label><input type="radio" name="ref" ${i === S.ref ? 'checked' : ''} ${f.stars ? '' : 'disabled'}> Reference</label></div>`;
+    if (f.thumb) d.prepend(f.thumb);
+    const [cb, rb] = d.querySelectorAll('input');
+    cb.addEventListener('change', () => { f.use = cb.checked; if (!f.use && S.ref === i) pickRef(); drawFrames(); });
+    rb.addEventListener('change', () => { if (rb.checked) { S.ref = i; f.use = true; drawFrames(); } });
+    box.append(d);
+  });
+}
+
+async function stack() {
+  if (S.busy || S.ref < 0) return;
+  S.busy = true; $('go').disabled = true; $('save').disabled = true; await wake(true);
+  const mode = $('mode').value, alignStars = $('align').value === 'stars';
+  const ref = S.frames[S.ref];
+  const t0 = performance.now();
+  let st = null;
+  try {
+    const used = [];
+    for (const [i, f] of S.frames.entries()) {
+      f.al = null;
+      if (!f.use || !f.stars) continue;
+      if (i === S.ref || !alignStars) { f.T = null; used.push(f); continue; }
+      f.al = Core.align(ref.stars, f.stars);
+      if (f.al.ok) { f.T = f.al.T; used.push(f); } else log(`${f.file.name}: not lined up (${f.al.why})`);
+    }
+    drawFrames();
+    if (used.length < 2) { msg('Fewer than two photos lined up, so there is nothing to stack. Try a lower star-finding number.'); return; }
+    if (mode === 'sigma' && used.length > 255) { msg('Sigma clipping takes at most 255 photos.'); return; }
+    S.res = null; outImg = null;
+    try { st = Core.makeStack(S.w, S.h, mode); }
+    catch (e) { msg('Not enough memory for this size. Choose a smaller working size and pick the photos again.'); log(String(e)); return; }
+    const passes = mode === 'sigma' ? 2 : 1, total = used.length * passes;
+    let done = 0;
+    for (let pass = 1; pass <= passes; pass++) {
+      if (pass === 2) Core.beginClip(st, +$('kap').value);
+      for (const f of used) {
+        msg(`${pass === 2 ? 'Clipping' : 'Stacking'} photo ${(done % used.length) + 1} of ${used.length}`);
+        prog(done / total); await tick();
+        const px = await load(f);
+        if (px) Core.addFrame(st, px, S.w, S.h, f.T, pass);
+        done++;
+      }
+    }
+    prog(1);
+    S.res = Core.finalize(st); st = null;
+    S.box = $('trim').checked && alignStars ? Core.innerBox(used.map(f => f.T), S.w, S.h) : { x: 0, y: 0, w: S.w, h: S.h };
+    S.stats = Core.stats(S.res, S.box);
+    applyNeutral();
+    setupOut();
+    draw();
+    $('save').disabled = false;
+    msg(`Stacked ${used.length} photos in ${((performance.now() - t0) / 1000).toFixed(1)} s. Result is ${S.box.w} × ${S.box.h}.`);
+  } catch (e) {
+    st = null;
+    const oom = e instanceof RangeError || /memory|allocat/i.test(String(e));
+    msg(oom ? 'The phone ran out of memory. Choose a smaller working size and pick the photos again.' : 'Something went wrong while stacking. The log below has the details.');
+    log(String(e && e.stack || e));
+  } finally { S.busy = false; $('go').disabled = false; wake(false); }
+}
+
+function setupOut() {
+  const o = $('out');
+  o.innerHTML = '';
+  outCanvas = document.createElement('canvas');
+  outCanvas.width = S.box.w; outCanvas.height = S.box.h;
+  outCtx = outCanvas.getContext('2d');
+  outImg = outCtx.createImageData(S.box.w, S.box.h);
+  o.append(outCanvas);
+}
+
+function applyNeutral() {
+  if ($('neutral').checked && S.stats) {
+    const m = S.stats.med, avg = (m[0] + m[1] + m[2]) / 3;
+    P.off = m.map(v => v - avg);
+  } else P.off = [0, 0, 0];
+}
+
+function syncSliders() {
+  $('black').value = P.black; $('white').value = P.white; $('sat').value = Math.round(P.sat * 100);
+  $('mid').value = Math.round((0.5 - P.m) / 0.01);
+  labels();
+}
+function labels() {
+  $('bv').textContent = (+$('black').value).toFixed(1);
+  $('wv').textContent = (+$('white').value).toFixed(1);
+  $('mv').textContent = $('mid').value;
+  $('sv').textContent = $('sat').value + '%';
+}
+function readSliders() {
+  P.black = +$('black').value; P.white = Math.max(P.black + 1, +$('white').value);
+  P.m = 0.5 - 0.01 * +$('mid').value; P.sat = +$('sat').value / 100;
+  labels();
+}
+
+function draw() {
+  if (!S.res || !outImg) return;
+  cancelAnimationFrame(raf);
+  raf = requestAnimationFrame(() => {
+    Core.render(S.res, S.box, outImg.data, P);
+    outCtx.putImageData(outImg, 0, 0);
+    S.blob = null; $('share2').hidden = true;
+  });
+}
+
+for (const id of ['black', 'mid', 'white', 'sat']) $(id).addEventListener('input', () => { readSliders(); draw(); });
+$('auto').addEventListener('click', () => {
+  if (!S.stats) return;
+  const a = Core.autoParams(S.stats);
+  P.black = a.black; P.white = a.white; P.m = Math.max(0.02, Math.min(0.98, a.m));
+  syncSliders(); readSliders(); draw();
+});
+$('reset').addEventListener('click', () => { P.black = 0; P.white = 255; P.m = 0.5; P.sat = 1; syncSliders(); draw(); });
+$('neutral').addEventListener('change', () => { applyNeutral(); draw(); });
+$('redview').addEventListener('change', () => { $('out').classList.toggle('red', $('redview').checked); $('saved').classList.toggle('red', $('redview').checked); });
+$('k').addEventListener('input', () => { $('kv').textContent = $('k').value; });
+$('k').addEventListener('change', () => { if ($('files').files.length) analyze(); });
+$('kap').addEventListener('input', () => { $('kapv').textContent = $('kap').value; updateMem(); });
+$('mode').addEventListener('change', updateMem);
+$('size').addEventListener('change', () => { if ($('files').files.length) analyze(); });
+$('files').addEventListener('change', analyze);
+$('go').addEventListener('click', stack);
+
+function stamp() {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+}
+function showSaved(blob) {
+  const img = $('saved');
+  if (img.dataset.url) URL.revokeObjectURL(img.dataset.url);
+  img.dataset.url = URL.createObjectURL(blob);
+  img.src = img.dataset.url; img.style.display = 'block';
+}
+async function share(file) {
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); $('savemsg').textContent = 'Saved.'; return true; }
+  } catch (e) {
+    if (e && e.name === 'AbortError') { $('savemsg').textContent = 'Share closed. You can also press and hold the picture below.'; return true; }
+    if (e && e.name === 'NotAllowedError') { $('share2').hidden = false; $('savemsg').textContent = 'The file is ready. Tap "Share file" to save it.'; return true; }
+  }
+  return false;
+}
+$('save').addEventListener('click', () => {
+  if (!outCanvas) return;
+  const type = $('fmt').value, ext = type === 'image/png' ? 'png' : 'jpg';
+  $('savemsg').textContent = 'Making the file…';
+  outCanvas.toBlob(async blob => {
+    if (!blob) { $('savemsg').textContent = 'The picture could not be saved. Try JPEG or a smaller working size.'; return; }
+    S.blob = new File([blob], `stack-${stamp()}.${ext}`, { type });
+    showSaved(blob);
+    if (await share(S.blob)) return;
+    try {
+      const a = document.createElement('a');
+      a.href = $('saved').src; a.download = S.blob.name; document.body.append(a); a.click(); a.remove();
+      $('savemsg').textContent = 'If no download started, press and hold the picture below and choose Save to Photos.';
+    } catch (e) { $('savemsg').textContent = 'Press and hold the picture below and choose Save to Photos.'; }
+  }, type, 0.95);
+});
+$('share2').addEventListener('click', async () => { if (S.blob) { $('share2').hidden = true; await share(S.blob); } });
+updateMem();
+}
+</script>
+</body>
+</html>
