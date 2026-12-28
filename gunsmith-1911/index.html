@@ -1259,7 +1259,8 @@ function openSpin(k,part){
  const set=i=>{f=((Math.round(i)%SN)+SN)%SN;rg.value=f;redraw()};
  function find(n){
   sel=n===sel?null:n;fig.querySelectorAll("[data-part]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.part===sel));
-  if(sel&&!at(sel,f)){for(let d=1;d<=SN/2;d++){const j=[f+d,f-d].map(x=>(x+SN)%SN).find(x=>at(sel,x));if(j!==undefined){set(j);break}}}
+  const m=x=>(x+SN)%SN,clear=(x,w)=>{for(let k=-w;k<=w;k++)if(!at(sel,m(x+k)))return false;return true};
+  if(sel&&!clear(f,1))for(const w of [2,1,0]){let j;for(let d=0;d<=SN/2&&j===undefined;d++)j=[f+d,f-d].map(m).find(x=>clear(x,w));if(j!==undefined){set(j);break}}
   redraw();box.scrollIntoView({block:"nearest",behavior:"smooth"});
  }
  box.api=n=>{if(n)find(n)};
