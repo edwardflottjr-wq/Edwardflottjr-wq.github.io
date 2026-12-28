@@ -125,6 +125,14 @@ svg text{font-family:"Barlow Condensed",sans-serif;font-size:17px;fill:currentCo
 svg text.sm{font-size:15px;opacity:.8}
 .hero svg .acc{stroke:#d8ad48}
 .hero svg text{font-size:18px}
+svg.fit,.hero svg.fit,figure svg.fit{min-width:0;width:100%}
+.hero svg.fit{max-width:560px;margin:0 auto}
+svg.pt text,.hero svg.pt text{fill:#1d211c;font-size:17px;font-weight:600}
+svg.pt text.w,.hero svg.pt text.w{fill:#fff}
+svg.pt .lh{stroke:#fff;stroke-width:3.4;fill:none;opacity:.85}svg.pt .lr{stroke:#96281a;stroke-width:1.3;fill:none}svg.pt .ld2{fill:#96281a;stroke:#fff;stroke-width:.9}
+.hero svg.pt .pl text{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:#96281a}
+.hero .pl:hover text,.hero .pl:focus text{fill:#96281a}
+.photos.lead>div:first-child{grid-row:span 3}
 @media(prefers-reduced-motion:no-preference){details.sym[open] .body{animation:fd .18s ease-out}@keyframes fd{from{opacity:0}to{opacity:1}}}
 </style>
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -166,10 +174,13 @@ svg text.sm{font-size:15px;opacity:.8}
   <ol class="steps" id="fc"></ol>
  </section>
  <section class="view" id="v-diagrams" hidden>
-  <div class="viewhead"><h2>Diagrams</h2><p>Army manual drawings, patent drawings and photos come first, because they show real parts. Each one shows who made it and its license; tap the picture to open it full size, or the source link to see the original file. Patent drawings show the design as filed, which can differ in detail from the guns that were sold.</p></div>
-  <div class="photos" id="photos"></div>
-  <div class="viewhead photohead"><h2>Simplified drawings</h2><p>Line drawings made for this page to show how parts relate, not exact shapes or sizes. Swipe sideways on a phone if a drawing is wider than the screen.</p></div>
-  <div class="figs" id="figs"></div>
+  <div class="viewhead"><h2>Diagrams</h2><p id="dgIntro"></p></div>
+  <div class="photos lead" id="own"></div>
+  <p class="manual" id="ownNote" hidden></p>
+  <div id="blkPhotos"><div class="viewhead photohead" id="phHead" hidden><h2>Army drawings, patent and photo</h2><p>The originals the illustrations were checked against. Go by these where the two differ. Tap a picture to open it full size, or the source link to see the original file.</p></div>
+  <div class="photos" id="photos"></div></div>
+  <div id="blkFigs"><div class="viewhead photohead"><h2 id="figHead"></h2><p id="figIntro"></p></div>
+  <div class="figs" id="figs"></div></div>
  </section>
  <section class="view" id="v-sources" hidden>
   <div class="viewhead"><h2>Sources</h2><p>Each line in an entry carries a tag that points here. A dashed <span class="tag sp">Shop practice</span> tag means common gunsmithing practice that I could not tie to one of these sources, so treat it as a lead to check against a shop manual. This list shows the sources for the gun you picked.</p></div>
@@ -401,124 +412,12 @@ const FC1911=[
 ];
 
 const FIG1911={
-parts:{t:"Parts layout",c:"Schematic side view of a GI-pattern 1911, muzzle to the right, with controls from both sides drawn in. Dashed lines are parts hidden inside the slide or frame.",
- s:()=>`<svg viewBox="-100 0 880 400" role="img" aria-label="1911 side view with parts labeled">
- <path class="f" d="M70 70L560 70L568 78L568 124L70 124L62 116L62 78Z"/>
- ${[82,88,94,100,106,112,118,124].map(x=>`<path class="s" d="M${x} 78L${x} 116" style="stroke-width:1.5"/>`).join("")}
- <rect class="s" x="80" y="58" width="22" height="12"/><rect class="s" x="545" y="61" width="8" height="9"/>
- <rect class="f" x="568" y="76" width="11" height="27" rx="2"/><rect class="f" x="568" y="105" width="11" height="17" rx="2"/>
- <rect class="h" x="170" y="80" width="398" height="22"/>
- <path class="h" d="${coil(335,566,114,5,22)}"/>
- <path class="h" d="M70 86L160 86"/><path class="h" d="M62 97L110 97"/>
- <path class="f" d="M300 124L556 124L556 142L300 142Z"/>
- <path class="f" d="M70 124L300 124L300 142L300 175Q300 205 268 205L228 205Q206 205 202 180L196 142L195 142L167 316Q164 328 150 328L60 328Q48 328 48 316L60 150Z"/>
- <path class="s" d="M215 148Q232 160 228 200" style="stroke-width:1"/>
- <path class="f" d="M62 130Q40 128 26 140Q38 154 64 152Z"/>
- <path class="f" d="M60 92L42 70Q36 63 43 60L54 64L74 96Z"/>
- <path class="f" d="M84 128L128 124L132 134L88 140Z"/>
- <rect class="f" x="134" y="126" width="40" height="7" rx="3"/>
- <path class="f" d="M204 128L288 126Q302 126 302 134L294 141L204 141Z"/><circle class="s" cx="290" cy="134" r="4"/>
- <rect class="f" x="214" y="150" width="9" height="34" rx="4"/>
- <circle class="f" cx="199" cy="157" r="7"/>
- <path class="s" d="M58 200L48 318" style="stroke-width:1.5"/>
- <path class="s" d="M96 160L178 160L160 298L82 298Z" style="stroke-width:1.2"/><circle class="s" cx="126" cy="173" r="4"/><circle class="s" cx="114" cy="284" r="4"/>
- <rect class="f" x="56" y="328" width="104" height="9" rx="2"/>
- ${ln(70,28,88,58)}${lbl(70,22,"Rear sight","sight")}
- ${ln(140,50,112,128)}${lbl(140,44,"Thumb safety","thumb safety")}
- ${ln(212,28,150,86)}${lbl(212,22,"Extractor (inside)","extractor")}
- ${ln(264,50,156,127)}${lbl(264,44,"Plunger tube","plunger tube")}
- ${ln(330,28,330,70)}${lbl(330,22,"Slide","slide")}
- ${ln(430,50,430,82)}${lbl(430,44,"Barrel (inside)","barrel")}
- ${ln(549,28,549,61)}${lbl(549,22,"Front sight","sight")}
- ${ln(588,86,580,88)}${lbl(592,92,"Barrel bushing","bushing","start")}
- ${ln(588,116,580,114)}${lbl(592,122,"Recoil spring plug","recoil spring","start")}
- ${ln(450,166,450,116)}${lbl(450,184,"Recoil spring (inside)","recoil spring")}
- ${ln(316,164,294,138)}${lbl(318,170,"Slide stop","slide stop","start")}
- ${ln(232,222,220,186)}${lbl(236,236,"Trigger","trigger","start")}
- ${ln(194,256,199,166)}${lbl(186,272,"Magazine catch","magazine catch","start")}
- ${ln(-8,144,28,140)}${lbl(-96,150,"Grip safety","grip safety","start")}
- ${ln(-20,78,42,72)}${lbl(-96,84,"Hammer","hammer","start")}
- ${ln(-8,270,52,270)}${lbl(-96,266,"Mainspring","mainspring","start")}${lbl(-96,284,"housing","mainspring","start")}
- ${ln(108,360,108,338)}${lbl(108,378,"Magazine","magazine")}
- </svg>`},
-extractor:{t:"Extractor and case rim",c:"Seen from underneath, as when the slide is upside down on the bench. The hook holds the rim against the breech face until the ejector knocks the case out. Too little tension and the case slips off early (failure to extract, erratic ejection). Too much and the rim drags as it slides up the breech face (feeding and battery problems).",
- s:()=>`<svg viewBox="0 0 560 320" role="img" aria-label="Extractor hook holding a case rim against the breech face">
- <path class="f" d="M40 30L140 30L140 290L40 290Z"/>
- ${[50,70,90,110,130].map(x=>`<path class="ld" d="M${x} 40L${x-30} 70"/>`).join("")}
- <path class="s" d="M140 30L140 290" style="stroke-width:4"/>
- <rect class="s" x="134" y="142" width="12" height="16" style="fill:var(--bg)"/>
- <path class="f" d="M40 40L196 40L196 62L178 62L178 98L166 112L156 108L164 96L164 62L40 62Z"/>
- <path class="acc" d="M156 108L166 112L178 98"/>
- <rect class="f" x="142" y="104" width="10" height="92"/>
- <rect class="f" x="152" y="116" width="10" height="68"/>
- <path class="f" d="M162 110L470 110L470 190L162 190Z"/>
- <path class="f" d="M40 256L132 256L150 238L150 228L132 228L40 228Z"/>
- ${ln(210,24,190,50)}${lbl(214,22,"Extractor (right side)",0,"start")}
- ${ln(300,86,172,104)}${lbl(304,92,"Hook bears in the rim groove",0,"start")}
- ${ln(300,150,152,150)}${lbl(304,148,"Case rim, centered",0,"start")}${lbl(304,166,"on the breech face",0,"start")}
- ${ln(110,184,134,156)}${lbl(46,182,"Firing pin",0,"start")}${lbl(46,200,"hole",0,"start")}
- ${ln(220,250,150,234)}${lbl(224,256,"Ejector (left side, on the frame)",0,"start")}
- ${lbl(90,20,"Breech face")}
- </svg>`},
-feedramp:{t:"Feed ramp and barrel throat",c:"Barrel pushed fully rearward. American Rifleman gives a gap of about 0.030 in. between frame ramp and barrel ramp, a frame ramp of about 31 degrees and a barrel throat cut of about 35 degrees. Gap exaggerated for clarity.",
- s:()=>`<svg viewBox="0 0 580 320" role="img" aria-label="Side section of frame feed ramp, gap, and barrel throat">
- <path class="f" d="M30 290L30 232L150 232L206 178L206 290Z"/>
- <path class="acc" d="M150 232L206 178"/>
- <path class="f" d="M218 48L540 48L540 92L242 92L218 92Z"/>
- <path class="f" d="M218 176L240 154L540 154L540 196L218 196Z"/>
- <path class="acc" d="M218 176L240 154"/>
- <path class="h" d="M218 92L218 154"/>
- <g transform="translate(232 160) rotate(-17)"><path class="h" d="M0 0Q-10 -17 -38 -20L-140 -20L-140 20L-38 20Q-10 17 0 0Z"/><path class="h" d="M-38 -20L-38 20"/></g>
- <path class="s" d="M206 300L218 300M206 294L206 306M218 294L218 306" style="stroke-width:1.5"/>
- ${lbl(212,320,"Gap about 0.030 in.")}
- ${ln(150,262,176,208)}${lbl(96,276,"Frame ramp, about 31°",0)}
- ${ln(300,230,232,168)}${lbl(304,236,"Barrel throat, about 35°",0,"start")}
- ${lbl(390,128,"Chamber")}
- ${lbl(390,36,"Barrel")}
- ${ln(110,132,140,166)}${lbl(80,124,"Round rising from the magazine",0,"start")}
- </svg>`},
-firectrl:{t:"Fire control parts",c:"Schematic, not to scale. The sear nose holds the hammer at full cock. The disconnector rises into a notch under the slide only when the slide is fully forward; if the slide is back, the disconnector is pushed down and the trigger can't trip the sear. The inset shows the three leaves of the sear spring.",
- s:()=>`<svg viewBox="0 0 600 340" role="img" aria-label="Hammer, sear, disconnector and sear spring schematic">
- <path class="f" d="M30 70L470 70L470 96L238 96L238 110L222 110L222 96L30 96Z"/>
- <path class="f" d="M112 214L96 130L72 86L86 78L120 118L142 186L144 212Q128 230 112 214Z"/>
- <circle class="s" cx="126" cy="206" r="6"/>
- <path class="acc" d="M142 186L150 196L144 212"/>
- <path class="f" d="M150 196L196 214L212 244L198 250L146 212Z"/>
- <circle class="s" cx="200" cy="232" r="5"/>
- <rect class="f" x="222" y="112" width="15" height="128" rx="3"/>
- <path class="s" d="M237 244L380 244L380 222L392 222L392 262L380 262" style="stroke-width:2"/>
- <path class="s" d="M150 316L156 262M166 316L230 250M182 316L190 270" style="stroke-width:3"/>
- <rect class="s" x="140" y="314" width="52" height="10"/>
- ${lbl(250,60,"Slide, with disconnector notch",0,"start")}
- ${ln(96,40,90,84)}${lbl(96,34,"Hammer",0)}
- ${ln(40,196,140,194)}${lbl(10,190,"Full-cock notch",0,"start")}
- ${ln(270,200,205,226)}${lbl(274,204,"Sear",0,"start")}
- ${ln(270,150,238,150)}${lbl(274,156,"Disconnector",0,"start")}
- ${lbl(396,284,"Trigger bow",0)}
- ${ln(110,300,150,300)}${lbl(8,302,"Sear spring",0,"start")}
- <g transform="translate(430 150)">
-  <rect class="s" x="0" y="0" width="150" height="150" rx="8" style="stroke-width:1"/>
-  <path class="s" d="M36 130L36 54M75 130L75 40M114 130L114 60" style="stroke-width:5"/>
-  <rect class="f" x="24" y="128" width="102" height="10"/>
-  ${lbl(36,28,"L")}${lbl(75,28,"M")}${lbl(114,28,"R")}
- </g>
- ${lbl(430,320,"Seen from behind: left leaf sear,",0,"start")}${lbl(430,338,"middle disconnector, right grip safety",0,"start")}
- </svg>`},
-maglips:{t:"Magazine feed lips",c:"Looking at the back of the magazine. Good lips hold the top round evenly at the right height. Spread or bent lips let the round sit high or tip, which leads to nose-dives and early release.",
- s:()=>`<svg viewBox="0 0 560 300" role="img" aria-label="Good and spread magazine feed lips compared">
- <path class="s" d="M100 270L100 96Q100 62 128 52M200 270L200 96Q200 62 172 52" style="stroke-width:3"/>
- <circle class="f" cx="150" cy="96" r="40"/>
- <rect class="f" x="104" y="138" width="92" height="12" rx="3"/>
- <path class="h" d="M110 160L190 178L110 196L190 214L110 232L190 250"/>
- <path class="s" d="M350 270L350 96Q350 72 360 50M450 270L450 96Q450 72 440 50" style="stroke-width:3"/>
- <g transform="rotate(-12 400 80)"><circle class="f" cx="400" cy="80" r="40"/></g>
- <rect class="f" x="354" y="128" width="92" height="12" rx="3" transform="rotate(-6 400 134)"/>
- <path class="h" d="M360 152L440 170L360 188L440 206L360 224L440 242"/>
- <path class="acc" d="M360 50L346 44M440 50L454 44"/>
- ${lbl(150,292,"Good: even grip")}${lbl(400,292,"Spread: round sits high")}
- ${ln(232,60,174,54)}${lbl(236,64,"Feed lips",0,"start")}
- ${ln(232,146,196,144)}${lbl(236,150,"Follower",0,"start")}
- </svg>`}
+parts:{t:"Side view",c:"Left side of an M1911A1-pattern pistol, muzzle to the left. Windows are cut in the slide, plug and frame to show the barrel and recoil spring; a real pistol has no such openings. The extractor runs along the far side of the slide, so its line only points to where it sits.",s:()=>`<svg class="pt fit" viewBox="0 0 440 404" role="img" aria-label="Left side of an M1911A1-pattern pistol with display windows cut to show the barrel and recoil spring, parts labeled"><rect width="440" height="404" rx="8" fill="#f3f2ee"/><image href="img/1911-new-side.jpg" x="0" y="66" width="440" height="298.6"/><path class="lh" d="M20 62L40 88"/><path class="lr" d="M20 62L40 88"/><circle class="ld2" cx="40" cy="88" r="2.6"/><path class="lh" d="M98 24L108 113"/><path class="lr" d="M98 24L108 113"/><circle class="ld2" cx="108" cy="113" r="2.6"/><path class="lh" d="M164 48L216 108"/><path class="lr" d="M164 48L216 108"/><circle class="ld2" cx="216" cy="108" r="2.6"/><path class="lh" d="M210 24L261 110"/><path class="lr" d="M210 24L261 110"/><circle class="ld2" cx="261" cy="110" r="2.6"/><path class="lh" d="M264 48L316 149"/><path class="lr" d="M264 48L316 149"/><circle class="ld2" cx="316" cy="149" r="2.6"/><path class="lh" d="M344 24L341 86"/><path class="lr" d="M344 24L341 86"/><circle class="ld2" cx="341" cy="86" r="2.6"/><path class="lh" d="M366 46L363 149"/><path class="lr" d="M366 46L363 149"/><circle class="ld2" cx="363" cy="149" r="2.6"/><path class="lh" d="M422 70L391 108"/><path class="lr" d="M422 70L391 108"/><circle class="ld2" cx="391" cy="108" r="2.6"/><path class="lh" d="M54 176L53 149"/><path class="lr" d="M54 176L53 149"/><circle class="ld2" cx="53" cy="149" r="2.6"/><path class="lh" d="M18 200L22 128"/><path class="lr" d="M18 200L22 128"/><circle class="ld2" cx="22" cy="128" r="2.6"/><path class="lh" d="M181 209L155 153"/><path class="lr" d="M181 209L155 153"/><circle class="ld2" cx="155" cy="153" r="2.6"/><path class="lh" d="M180 235L244 152"/><path class="lr" d="M180 235L244 152"/><circle class="ld2" cx="244" cy="152" r="2.6"/><path class="lh" d="M182 261L248 199"/><path class="lr" d="M182 261L248 199"/><circle class="ld2" cx="248" cy="199" r="2.6"/><path class="lh" d="M186 287L282 205"/><path class="lr" d="M186 287L282 205"/><circle class="ld2" cx="282" cy="205" r="2.6"/><path class="lh" d="M422 218L377 207"/><path class="lr" d="M422 218L377 207"/><circle class="ld2" cx="377" cy="207" r="2.6"/><path class="lh" d="M422 378L416 301"/><path class="lr" d="M422 378L416 301"/><circle class="ld2" cx="416" cy="301" r="2.6"/><path class="lh" d="M214 378L341 339"/><path class="lr" d="M214 378L341 339"/><circle class="ld2" cx="341" cy="339" r="2.6"/><g class="pl" tabindex="0" role="button" data-q="sight" aria-label="Search Front sight"><text x="6" y="58">Front sight</text></g><g class="pl" tabindex="0" role="button" data-q="barrel" aria-label="Search Barrel"><text x="84" y="20">Barrel</text></g><g class="pl" tabindex="0" role="button" data-q="slide" aria-label="Search Slide"><text x="150" y="44">Slide</text></g><g class="pl" tabindex="0" role="button" data-q="extractor" aria-label="Search Extractor (far side)"><text x="196" y="20">Extractor (far side)</text></g><g class="pl" tabindex="0" role="button" data-q="plunger tube" aria-label="Search Plunger tube"><text x="250" y="44">Plunger tube</text></g><g class="pl" tabindex="0" role="button" data-q="sight" aria-label="Search Rear sight"><text x="330" y="20">Rear sight</text></g><g class="pl" tabindex="0" role="button" data-q="thumb safety" aria-label="Search Thumb safety"><text x="436" y="42" text-anchor="end">Thumb safety</text></g><g class="pl" tabindex="0" role="button" data-q="hammer" aria-label="Search Hammer"><text x="436" y="66" text-anchor="end">Hammer</text></g><g class="pl" tabindex="0" role="button" data-q="recoil spring" aria-label="Search Recoil spring plug"><text x="40" y="190">Recoil spring plug</text></g><g class="pl" tabindex="0" role="button" data-q="bushing" aria-label="Search Barrel bushing"><text x="4" y="214">Barrel bushing</text></g><g class="pl" tabindex="0" role="button" data-q="recoil spring" aria-label="Search Recoil spring"><text x="100" y="214">Recoil spring</text></g><g class="pl" tabindex="0" role="button" data-q="slide stop" aria-label="Search Slide stop"><text x="118" y="240">Slide stop</text></g><g class="pl" tabindex="0" role="button" data-q="trigger" aria-label="Search Trigger"><text x="136" y="266">Trigger</text></g><g class="pl" tabindex="0" role="button" data-q="magazine catch" aria-label="Search Magazine catch"><text x="90" y="292">Magazine catch</text></g><g class="pl" tabindex="0" role="button" data-q="grip safety" aria-label="Search Grip safety"><text x="436" y="232" text-anchor="end">Grip</text><text x="436" y="249" text-anchor="end">safety</text></g><g class="pl" tabindex="0" role="button" data-q="mainspring" aria-label="Search Mainspring housing"><text x="436" y="392" text-anchor="end">Mainspring housing</text></g><g class="pl" tabindex="0" role="button" data-q="magazine" aria-label="Search Magazine"><text x="200" y="392">Magazine</text></g></svg>`},
+cutaway:{t:"Cutaway",c:"The pistol cut down the middle, hammer down, chamber and magazine empty. Cut metal is painted red. The barrel link ties the barrel to the slide stop pin, and the hammer strut pushes down on the mainspring in the back of the grip.",s:()=>`<svg class="pt fit" viewBox="0 0 440 416" role="img" aria-label="The same pistol cut down the middle, cut metal painted red, internal parts labeled"><rect width="440" height="416" rx="8" fill="#f3f2ee"/><image href="img/1911-new-cutaway.jpg" x="0" y="72" width="440" height="298.6"/><path class="lh" d="M18 24L120 123"/><path class="lr" d="M18 24L120 123"/><circle class="ld2" cx="120" cy="123" r="2.6"/><path class="lh" d="M80 48L178 103"/><path class="lr" d="M80 48L178 103"/><circle class="ld2" cx="178" cy="103" r="2.6"/><path class="lh" d="M164 24L228 123"/><path class="lr" d="M164 24L228 123"/><circle class="ld2" cx="228" cy="123" r="2.6"/><path class="lh" d="M214 66L293 122"/><path class="lr" d="M214 66L293 122"/><circle class="ld2" cx="293" cy="122" r="2.6"/><path class="lh" d="M364 24L343 142"/><path class="lr" d="M364 24L343 142"/><circle class="ld2" cx="343" cy="142" r="2.6"/><path class="lh" d="M422 50L383 126"/><path class="lr" d="M422 50L383 126"/><circle class="ld2" cx="383" cy="126" r="2.6"/><path class="lh" d="M18 198L53 154"/><path class="lr" d="M18 198L53 154"/><circle class="ld2" cx="53" cy="154" r="2.6"/><path class="lh" d="M182 245L167 154"/><path class="lr" d="M182 245L167 154"/><circle class="ld2" cx="167" cy="154" r="2.6"/><path class="lh" d="M165 269L226 151"/><path class="lr" d="M165 269L226 151"/><circle class="ld2" cx="226" cy="151" r="2.6"/><path class="lh" d="M166 293L229 159"/><path class="lr" d="M166 293L229 159"/><circle class="ld2" cx="229" cy="159" r="2.6"/><path class="lh" d="M172 317L257 152"/><path class="lr" d="M172 317L257 152"/><circle class="ld2" cx="257" cy="152" r="2.6"/><path class="lh" d="M172 341L259 201"/><path class="lr" d="M172 341L259 201"/><circle class="ld2" cx="259" cy="201" r="2.6"/><path class="lh" d="M170 365L354 178"/><path class="lr" d="M170 365L354 178"/><circle class="ld2" cx="354" cy="178" r="2.6"/><path class="lh" d="M174 389L367 193"/><path class="lr" d="M174 389L367 193"/><circle class="ld2" cx="367" cy="193" r="2.6"/><path class="lh" d="M224 390L324 311"/><path class="lr" d="M224 390L324 311"/><circle class="ld2" cx="324" cy="311" r="2.6"/><path class="lh" d="M422 390L391 295"/><path class="lr" d="M422 390L391 295"/><circle class="ld2" cx="391" cy="295" r="2.6"/><text x="4" y="20">Barrel</text><text x="66" y="44">Locking lugs</text><text x="150" y="20">Chamber</text><text x="200" y="62">Firing pin and spring</text><text x="436" y="20" text-anchor="end">Disconnector</text><text x="436" y="46" text-anchor="end">Hammer</text><text x="4" y="212">Recoil spring</text><text x="4" y="229">and plug</text><text x="64" y="250">Recoil spring guide</text><text x="100" y="274">Barrel link</text><text x="82" y="298">Slide stop pin</text><text x="106" y="322">Feed ramp</text><text x="126" y="346">Trigger</text><text x="140" y="370">Sear</text><text x="88" y="394">Hammer strut</text><text x="210" y="404">Magazine</text><text x="436" y="404" text-anchor="end">Mainspring</text></svg>`},
+extractor:{t:"Extractor and case rim",c:"The slide cut open level with the firing pin, seen from above, muzzle to the left. The hook holds the rim against the breech face until the ejector knocks the case out. Too little tension and the case slips off early (failure to extract, erratic ejection). Too much and the rim drags as it slides up the breech face (feeding and battery problems).",s:()=>`<svg class="pt fit" viewBox="0 0 440 300" role="img" aria-label="Slide cut open and seen from above, extractor hook holding a case rim against the breech face"><rect width="440" height="300" rx="8" fill="#f3f2ee"/><image href="img/1911-new-extractor.jpg" x="0" y="34" width="440" height="220.0"/><path class="lh" d="M18 24L179 101"/><path class="lr" d="M18 24L179 101"/><circle class="ld2" cx="179" cy="101" r="2.6"/><path class="lh" d="M314 24L329 109"/><path class="lr" d="M314 24L329 109"/><circle class="ld2" cx="329" cy="109" r="2.6"/><path class="lh" d="M18 260L195 162"/><path class="lr" d="M18 260L195 162"/><circle class="ld2" cx="195" cy="162" r="2.6"/><path class="lh" d="M186 260L225 144"/><path class="lr" d="M186 260L225 144"/><circle class="ld2" cx="225" cy="144" r="2.6"/><path class="lh" d="M314 260L277 175"/><path class="lr" d="M314 260L277 175"/><circle class="ld2" cx="277" cy="175" r="2.6"/><text x="4" y="20">Hook, in the rim groove</text><text x="300" y="20">Extractor</text><text x="4" y="274">Case rim, flat on</text><text x="4" y="291">the breech face</text><text x="172" y="274">Firing pin</text><text x="300" y="274">Ejector, fixed</text><text x="300" y="291">to the frame</text></svg>`},
+feedramp:{t:"Feed ramp and barrel throat",c:"A round partway through feeding, cut down the middle. The barrel sits back and down on its link, as it does whenever the slide is back. The breech face pushes it out of the magazine, the nose rides up the frame ramp, crosses the gap and enters the barrel throat. The gap keeps the bullet from catching on the barrel's lower edge. Shapes only: take measurements from the feeding entries and their sources, never from this picture.",s:()=>`<svg class="pt fit" viewBox="0 0 440 380" role="img" aria-label="Cutaway of a round sliding off the magazine, up the frame feed ramp and into the barrel throat"><rect width="440" height="380" rx="8" fill="#f3f2ee"/><image href="img/1911-new-feedramp.jpg" x="0" y="0" width="440" height="345.7"/><path class="lh" d="M84 24L110 125"/><path class="lr" d="M84 24L110 125"/><circle class="ld2" cx="110" cy="125" r="2.6"/><path class="lh" d="M18 352L153 161"/><path class="lr" d="M18 352L153 161"/><circle class="ld2" cx="153" cy="161" r="2.6"/><path class="lh" d="M144 352L177 185"/><path class="lr" d="M144 352L177 185"/><circle class="ld2" cx="177" cy="185" r="2.6"/><path class="lh" d="M105 352L167 167"/><path class="lr" d="M105 352L167 167"/><circle class="ld2" cx="167" cy="167" r="2.6"/><path class="lh" d="M314 24L336 136"/><path class="lr" d="M314 24L336 136"/><circle class="ld2" cx="336" cy="136" r="2.6"/><path class="lh" d="M214 44L257 173"/><path class="lr" d="M214 44L257 173"/><circle class="ld2" cx="257" cy="173" r="2.6"/><path class="lh" d="M304 352L288 288"/><path class="lr" d="M304 352L288 288"/><circle class="ld2" cx="288" cy="288" r="2.6"/><text x="70" y="20">Chamber</text><text x="4" y="366">Barrel throat</text><text x="130" y="366">Frame feed ramp</text><text x="94" y="366">Gap</text><text x="300" y="20">Breech face</text><text x="200" y="40">Top round</text><text x="290" y="366">Follower, spring</text></svg>`},
+firectrl:{t:"Fire control parts",c:"Hammer cocked, frame cut away. The sear nose holds the hammer in the full-cock notch. The disconnector rises into its notch under the slide only when the slide is fully forward; with the slide back it is pushed down, and the trigger can't trip the sear. This shows how the parts relate. The notch and sear shapes are simplified, so never stone or fit parts to it.",s:()=>`<svg class="pt fit" viewBox="0 0 440 776" role="img" aria-label="Lockwork with the frame cut away: hammer cocked, sear, disconnector, sear spring, strut and mainspring, with the sear spring shown from behind"><rect width="440" height="776" rx="8" fill="#f3f2ee"/><image href="img/1911-new-firecontrol.jpg" x="0" y="0" width="440" height="523.8"/><image href="img/1911-new-searspring.jpg" x="16" y="538" width="110" height="231"/><path class="lh" d="M26 102L194 100"/><path class="lr" d="M26 102L194 100"/><circle class="ld2" cx="194" cy="100" r="2.6"/><path class="lh" d="M112 163L234 159"/><path class="lr" d="M112 163L234 159"/><circle class="ld2" cx="234" cy="159" r="2.6"/><path class="lh" d="M344 44L340 73"/><path class="lr" d="M344 44L340 73"/><circle class="ld2" cx="340" cy="73" r="2.6"/><path class="lh" d="M114 250L141 249"/><path class="lr" d="M114 250L141 249"/><circle class="ld2" cx="141" cy="249" r="2.6"/><path class="lh" d="M202 333L246 316"/><path class="lr" d="M202 333L246 316"/><circle class="ld2" cx="246" cy="316" r="2.6"/><path class="lh" d="M344 286L262 283"/><path class="lr" d="M344 286L262 283"/><circle class="ld2" cx="262" cy="283" r="2.6"/><path class="lh" d="M364 424L330 456"/><path class="lr" d="M364 424L330 456"/><circle class="ld2" cx="330" cy="456" r="2.6"/><path class="lh" d="M366 248L361 201"/><path class="lr" d="M366 248L361 201"/><circle class="ld2" cx="361" cy="201" r="2.6"/><path class="lh" d="M166 576.8095238095239L83 587"/><path class="lr" d="M166 576.8095238095239L83 587"/><circle class="ld2" cx="83" cy="587" r="2.6"/><path class="lh" d="M166 610.8095238095239L71 604"/><path class="lr" d="M166 610.8095238095239L71 604"/><circle class="ld2" cx="71" cy="604" r="2.6"/><path class="lh" d="M166 644.8095238095239L60 620"/><path class="lr" d="M166 644.8095238095239L60 620"/><circle class="ld2" cx="60" cy="620" r="2.6"/><text class="w" x="12" y="116">Disconnector, up</text><text class="w" x="12" y="133">in the slide notch</text><text class="w" x="12" y="168">Sear nose in the</text><text class="w" x="12" y="185">full-cock notch</text><text x="330" y="40">Hammer, cocked</text><text class="w" x="40" y="255">Trigger bow</text><text x="130" y="338">Sear spring</text><text x="330" y="300">Strut</text><text x="350" y="420">Mainspring</text><text x="352" y="262">Grip safety</text><text x="170" y="581.8095238095239">Right leaf: grip safety</text><text x="170" y="615.8095238095239">Middle leaf: disconnector and trigger</text><text x="170" y="649.8095238095239">Left leaf: sear</text><text x="170" y="698">Sear spring seen from behind</text></svg>`},
+maglips:{t:"Magazine feed lips",c:"Two magazines cut across and seen from behind. Good lips hold the top round evenly at the right height. Spread or bent lips let the round sit high or tip, which leads to nose-dives and early release. The spread is exaggerated.",s:()=>`<svg class="pt fit" viewBox="0 0 440 362" role="img" aria-label="Two magazines cut across and seen from behind, one with good feed lips and one with spread lips"><rect width="440" height="362" rx="8" fill="#f3f2ee"/><image href="img/1911-new-maglips.jpg" x="0" y="30" width="440" height="325.9"/><path class="lh" d="M202 186L155 172"/><path class="lr" d="M202 186L155 172"/><circle class="ld2" cx="155" cy="172" r="2.6"/><path class="lh" d="M174 65L153 71"/><path class="lr" d="M174 65L153 71"/><circle class="ld2" cx="153" cy="71" r="2.6"/><text x="48" y="20">Good: held evenly</text><text x="270" y="20">Spread: sits high</text><text x="188" y="200">Follower</text><text x="178" y="70">Feed lips</text></svg>`}
 };
 
 /* ================= Remington 870 ================= */
@@ -1383,14 +1282,15 @@ const PH={
 "mk1-patent-fig1":{f:"img/mk1-patent-fig1.png",w:1000,h:779,t:"Ruger's 1953 patent, grip cut away",pat:1,c:"US patent 2,655,839 (William B. Ruger, 1953), Fig. 1: the original pistol with the grip cut away. The hammer strut (29) and its coiled hammer spring run down the back of the grip, behind the magazine (12), into the mainspring housing. Production pistols differ in detail, so use it to see where the strut and spring sit, not for exact parts.",by:"William B. Ruger",lic:"US patent drawing, not under copyright",src:"https://patents.google.com/patent/US2655839",ch:"Cropped, turned so the muzzle points right, and a neighboring figure blanked out."},
 "mk1-patent-fig6":{f:"img/mk1-patent-fig6.png",w:840,h:510,t:"Ruger's 1953 patent, hammer cocked",pat:1,c:"Same patent, Fig. 6: hammer (16) cocked and held by the sear (17), bolt (80) forward under the action spring (92), with the trigger (45), the trigger rod (47) and the safety parts (110 to 115).",by:"William B. Ruger",lic:"US patent drawing, not under copyright",src:"https://patents.google.com/patent/US2655839",ch:"Cropped and turned so the muzzle points right."}
 };
+const DGTXT={def:["Army manual drawings, patent drawings and photos come first, because they show real parts. Each one shows who made it and its license; tap the picture to open it full size, or the source link to see the original file. Patent drawings show the design as filed, which can differ in detail from the guns that were sold.","Simplified drawings","Line drawings made for this page to show how parts relate, not exact shapes or sizes. Swipe sideways on a phone if a drawing is wider than the screen."],"1911":["Realistic illustrations of the M1911A1 come first: an exploded view, then schematics of how the parts work together. The Army's own drawings follow as the reference.","How it works","Shaded cutaways drawn from the same model as the exploded view. They show shape and order, not measurements."]};
 const PHG={"1911":["1911-fieldstrip","1911-section"],"870":["870-photo","870-patent-fig1","870-patent-fig3"],"336":["336-photo"],"1022":["1022-photo"],"mk1":["mk1-photo","mk1-patent-fig1","mk1-patent-fig6"],"74":[],"sc":[]};
 const PHNOTE={"74":"I found no Winchester 74 photo or drawing whose license I could confirm, so this gun has only the original drawings above.","sc":"I found one Snake Charmer picture on Wikimedia Commons, but it is cut from a 1978 advertisement and the uploader's license claim couldn't be confirmed, so I left it out.","336":"No free drawing of the Marlin's internals turned up, so this gun has one photo.","1022":"No free drawing of the 10/22's internals turned up, so this gun has one photo."};
 const MAN={"870":[["RemArms 870 owner's manual (PDF)","https://www.remarms.com/sites/default/files/2026%20Revised%20OMs/870%20Manual%20RD7058%20(REV%200426).pdf"]],
  "336":[["Marlin 336, 444 and 1895 owner's manual (PDF)","https://www.marlinfirearms.com/assets/pdfs/manual_336_444_1895_20201222.pdf"]],
  "1022":[["Ruger 10/22 instruction manual (PDF)","https://ruger-docs.s3.amazonaws.com/_manuals/Ruger_1022.pdf"]],
  "mk1":[["Ruger Mark II manual, closest one found (PDF scan)","https://archive.org/download/MManuals/RugerMarkIiAutoloadingPistols_text.pdf"]],
- "1911":[["TM 9-1005-211-12, Army M1911A1 manual (scan)","https://archive.org/details/TM9-1005-211-12"]]};
-const MANNOTE={"1911":"This is the Army manual for the GI pistol. Kimber publishes its own manuals; I didn't check Kimber's site for yours.","1022":"This printing covers serial numbers 0031-00000 and up. The manual says to check Ruger.com/Manuals for the one that matches an older rifle.","mk1":"I found no Ruger manual for the Mark I online.","74":"I found no Winchester manual for the Model 74 online.","sc":"I found no maker's manual for the Snake Charmer online."};
+ "1911":[["TM 9-1005-211-12, Army M1911A1 manual (scan)","https://archive.org/details/TM9-1005-211-12"],["Kimber 1911 owner's manual (PDF)","https://www.kimberamerica.com/pub/media/custom_fields/3f1598668c7903cc6336c3aaaae722d6/1911-Manual-UPDATED_approval.pdf"]]};
+const MANNOTE={"1911":"The Army manual covers the GI pistol. The Kimber manual covers their 1911 line in general; check that it matches your model.","1022":"This printing covers serial numbers 0031-00000 and up. The manual says to check Ruger.com/Manuals for the one that matches an older rifle.","mk1":"I found no Ruger manual for the Mark I online.","74":"I found no Winchester manual for the Model 74 online.","sc":"I found no maker's manual for the Snake Charmer online."};
 
 const PD_ARMY="Public domain, US Army work";
 Object.assign(PH,{
@@ -1408,20 +1308,29 @@ PHG["1022"]=["1022-patent-fig2","1022-patent-fig6","1022-patent-fig1","1022-phot
 PHG["336"]=["336-patent-1893","336-photo"];
 PHG["870"]=["870-patent-fig1","870-patent-fig3","870-photo"];
 PHG["mk1"]=["mk1-patent-fig1","mk1-patent-fig6","mk1-photo"];
+Object.assign(PH,{
+"1911-x-full":{f:"img/1911-new-exploded.jpg",w:2000,h:3541,own:1,t:"Exploded view, whole pistol",c:"All 49 parts of an M1911A1-pattern pistol, with the key printed on the picture. The three close-ups use the same numbers and are easier to read on a phone. Tap the picture to open it full size."},
+"1911-x-slide":{f:"img/1911-new-exploded-slide.jpg",w:1600,h:1131,own:1,t:"Close-up 1: slide and barrel",c:"The barrel, bushing and recoil parts come out in a field strip. The firing pin stop holds the firing pin and extractor in the slide.",k:[[1,"Slide"],[2,"Front sight"],[3,"Rear sight"],[4,"Barrel bushing"],[5,"Barrel"],[6,"Barrel link"],[7,"Barrel link pin"],[8,"Recoil spring plug"],[9,"Recoil spring"],[10,"Recoil spring guide"],[11,"Firing pin"],[12,"Firing pin spring"],[13,"Extractor"],[14,"Firing pin stop"]]},
+"1911-x-frame":{f:"img/1911-new-exploded-frame.jpg",w:1600,h:1579,own:1,t:"Close-up 2: frame, controls, grips and magazine",c:"The slide stop and thumb safety go in from the left. The plunger tube is staked to the frame and is shown off it only so you can see it.",k:[[15,"Frame (receiver)"],[16,"Slide stop"],[17,"Plunger tube"],[18,"Slide stop plunger"],[19,"Plunger spring"],[20,"Safety plunger"],[21,"Ejector"],[22,"Trigger and bow"],[23,"Magazine catch"],[24,"Magazine catch spring"],[25,"Magazine catch lock"],[26,"Thumb safety"],[27,"Grip safety"],[28,"Left grip"],[29,"Right grip"],[30,"Grip screws (4)"],[31,"Grip screw bushings (4)"],[32,"Magazine"],[33,"Ejector pin"]]},
+"1911-x-lock":{f:"img/1911-new-exploded-lockwork.jpg",w:1600,h:2044,own:1,t:"Close-up 3: lockwork and mainspring housing",c:"Shown larger than the other two. The sear and disconnector share the sear pin.",k:[[34,"Hammer"],[35,"Hammer pin"],[36,"Hammer strut"],[37,"Hammer strut pin"],[38,"Sear"],[39,"Sear pin"],[40,"Disconnector"],[41,"Sear spring"],[42,"Mainspring housing"],[43,"Mainspring"],[44,"Mainspring cap"],[45,"Housing pin retainer"],[46,"Mainspring cap pin"],[47,"Mainspring housing pin"],[48,"Lanyard loop"],[49,"Lanyard loop pin"]]}
+});
+const OWN={"1911":["1911-x-full","1911-x-slide","1911-x-frame","1911-x-lock"]};
+const OWNCREDIT="Illustration made for this guide in Blender, not to scale. Parts and layout checked by eye against the Army exploded views and the 1917 cross-section further down this page.";
 PHNOTE["336"]="No free exploded view of the 336 turned up. The patent drawing above is for the Model 1893 it grew from.";
 PHNOTE["1022"]="No free exploded view of the whole 10/22 turned up; the patent drawings cover the magazine only.";
 PHNOTE["870"]="No free exploded view of the 870 turned up; the Remington patent drawings are the closest.";
 PHNOTE["mk1"]="No free exploded view of the Mark I turned up; Ruger's own patent drawings are the closest.";
 PHNOTE["74"]="No free drawing or photo of the Winchester 74 turned up whose license I could confirm. Patents filed in 1939 by Western Cartridge Company engineers show .22 autoloaders with tube magazines in the buttstock, but none names the Model 74, so I left them out.";
 PHNOTE["sc"]="No free drawing of the Snake Charmer turned up. I found no patent for it, and the only picture I found came from a 1978 advertisement whose license couldn't be confirmed.";
-PHNOTE["1911"]="These are drawings of the Army M1911A1. A Kimber has the same basic layout, but some Kimber models add a firing pin safety and other parts these drawings don't show.";
+PHNOTE["1911"]="";
+const OWNNOTE={"1911":`<b>If yours is a Kimber:</b> every picture here is the Army-pattern gun, not a Kimber. Kimber's 1911 manual lists parts these don't show: a firing pin block and its spring in the slide and a push rod in the frame on Series II pistols, and a full-length guide rod. The manual says a Series II has "II" in the model name on the right side of the slide. On those, don't squeeze the grip safety while taking the slide off or putting it on.`};
 
 /* ================= Guns ================= */
 const GUNS=[
  {id:"1911",name:"1911",kicker:"Kimber 1911 · .45 ACP pistol",D:D1911,FC:FC1911,FIG:FIG1911,hero:"parts",
   cats:["All","Feeding","Firing","Extraction and ejection","Safeties","Magazine","Accuracy"],
   ph:"Try stovepipe, click no bang, won't lock back",
-  hint:"Tap a part name to search for it. Original schematic drawing, not to scale.",
+  hint:"Tap a part name to search for it. Illustration, not to scale.",
   clear:"<b>Before any check:</b> magazine out, lock the slide back, look and feel that the chamber is empty. Keep live ammunition off the bench and use dummy rounds for tests.",
   fcIntro:"The Army's checks for the M1911A1, in the order a bench check usually runs. Do all of them with an empty pistol after any repair, and before handing a gun back.",
   foot:"This section covers a standard GI-pattern 1911 (5 inch, .45 ACP, internal extractor). Series 80 firing pin safeties, Swartz-type safeties such as Kimber's Series II, external extractors, short slides and other calibers change some checks, so the maker's manual for the specific pistol comes first."},
@@ -1505,12 +1414,17 @@ function setGun(id){
  $("gunName").textContent=g.name+" troubleshooting";$("kicker").textContent=g.kicker;$("which").textContent=g.name;
  $("thin").hidden=!g.thin;$("thin").textContent=g.thin||"";
  $("q").placeholder=g.ph;$("hint").textContent=g.hint;$("clearText").innerHTML=g.clear;$("fcIntro").textContent=g.fcIntro;
- $("foot").innerHTML=`<p>${g.foot}</p><p>A bench reference, not a substitute for the maker's manual or a qualified gunsmith. Version 4, December 2026.</p>`;
+ $("foot").innerHTML=`<p>${g.foot}</p><p>A bench reference, not a substitute for the maker's manual or a qualified gunsmith. Version 5, December 2026.</p>`;
  $("heroFig").innerHTML=g.FIG[g.hero].s();
  $("fc").innerHTML=g.FC.map(([h,p,s,f])=>`<li><h3>${h}</h3><p>${p} ${tags(s)}</p>${f?`<p class="flag">${f}</p>`:""}</li>`).join("");
  $("figs").innerHTML=Object.keys(g.FIG).map(k=>`<div><h3>${g.FIG[k].t}</h3>${figHTML(k)}</div>`).join("");
- const ph=PHG[g.id]||[];
- $("photos").innerHTML=ph.map(k=>{const v=PH[k];return`<div><h3>${v.t}</h3><figure><a href="${v.f}" target="_blank" rel="noopener"><img src="${v.f}" width="${v.w}" height="${v.h}" loading="lazy" alt="${v.t}"></a><figcaption>${v.c}</figcaption>${v.k?`<div class="key">${v.k.map(([n,t])=>`<span><b>${n}</b> ${t}</span>`).join("")}</div>${v.kn?`<p class="credit">${v.kn}</p>`:""}`:""}<p class="credit">By ${v.by}. ${v.lu?`<a href="${v.lu}" target="_blank" rel="noopener">${v.lic}</a>`:v.lic}. ${v.ch} <a href="${v.src}" target="_blank" rel="noopener">Source</a></p></figure></div>`}).join("")+(PHNOTE[g.id]?`<p class="flag">${PHNOTE[g.id]}</p>`:"");
+ const card=k=>{const v=PH[k];return`<div><h3>${v.t}</h3><figure><a href="${v.f}" target="_blank" rel="noopener"><img src="${v.f}" width="${v.w}" height="${v.h}" loading="lazy" alt="${v.t}"></a><figcaption>${v.c}</figcaption>${v.k?`<div class="key">${v.k.map(([n,t])=>`<span><b>${n}</b> ${t}</span>`).join("")}</div>${v.kn?`<p class="credit">${v.kn}</p>`:""}`:""}<p class="credit">${v.own?OWNCREDIT:`By ${v.by}. ${v.lu?`<a href="${v.lu}" target="_blank" rel="noopener">${v.lic}</a>`:v.lic}. ${v.ch} <a href="${v.src}" target="_blank" rel="noopener">Source</a>`}</p></figure></div>`};
+ $("photos").innerHTML=(PHG[g.id]||[]).map(card).join("")+(PHNOTE[g.id]?`<p class="flag">${PHNOTE[g.id]}</p>`:"");
+ const own=OWN[g.id],dt=DGTXT[g.id]||DGTXT.def;
+ $("own").innerHTML=(own||[]).map(card).join("");$("own").hidden=!own;$("phHead").hidden=!own;
+ $("ownNote").innerHTML=OWNNOTE[g.id]||"";$("ownNote").hidden=!OWNNOTE[g.id];
+ $("dgIntro").textContent=dt[0];$("figHead").textContent=dt[1];$("figIntro").textContent=dt[2];
+ own?$("blkPhotos").before($("blkFigs")):$("blkFigs").before($("blkPhotos"));
  const mn=MAN[g.id]||[];
  $("manuals").innerHTML=`<div class="manual"><h3>Maker's manual</h3>${mn.map(([t,u])=>`<p><a href="${u}" target="_blank" rel="noopener">${t}</a></p>`).join("")}${MANNOTE[g.id]?`<p class="${mn.length?"":"flag"}">${MANNOTE[g.id]}</p>`:""}<p>Read the manual's own safety and unloading steps before working on the gun. Where it and this page disagree, the manual wins.</p></div>`;
  $("srcs").innerHTML=gunSrc(g).map(k=>{const v=S[k];return`<div class="src" id="src-${k}"><h3><span class="key">${k==="SP"?"Shop practice":k==="KUHN"?"Kuhnhausen":k}</span>${v.t}</h3><p>${v.d}</p>${v.n?`<p class="flag">${v.n}</p>`:""}${v.u?`<p><a href="${v.u}" target="_blank" rel="noopener">${v.u.replace(/^https:\/\//,"").slice(0,60)}${v.u.length>68?"…":""}</a></p>`:""}</div>`}).join("");
